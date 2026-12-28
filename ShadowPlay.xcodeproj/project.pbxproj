@@ -1,0 +1,420 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		03941F5F7B76BEC8A7EF9AC2 /* ShadowPlayApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4D82896ECFC370137518C3C /* ShadowPlayApp.swift */; };
+		1C683FD1C9AB6BA10BAF695D /* GameCoreAudio in Frameworks */ = {isa = PBXBuildFile; productRef = 2EF0EAFE49E019363786EC39 /* GameCoreAudio */; };
+		233DEFD9C109C4CEDAC7EA16 /* JigsawArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5609A56F2A2230F1B9CECCE8 /* JigsawArt.swift */; };
+		41626FF54F4EFCB9A7173E78 /* ShadowPlayCore in Frameworks */ = {isa = PBXBuildFile; productRef = 3BAC0B7DECAEEC098BEF3C94 /* ShadowPlayCore */; };
+		4DCF337E4594005815D7AF39 /* PlayModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 252CD5A4A4968C93AAEE5DDC /* PlayModel.swift */; };
+		6E82A0EE68CED095DF0AE972 /* ControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42C61FDBEECE9C662F7B4285 /* ControlView.swift */; };
+		81F7E0AB669D46554F740D4E /* WallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBC6BD42A39033A4870E30FF /* WallView.swift */; };
+		9194747141E95CD2F1DF42BA /* GameCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8AFE4F72B3B792112B860BA3 /* GameCore */; };
+		974C0B13CCDC8E916A388BD3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 21B40473A05BBCB95D571D60 /* Assets.xcassets */; };
+		B490F0B73134CCDFCD672398 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = B03131A87772441AF3DC89B4 /* Feedback.swift */; };
+		DE201B432CE58C97221EE682 /* CameraTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 820D21E8CA63EF96E0C374D2 /* CameraTracker.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		024DD45C46578431903B3804 /* shadow_play */ = {isa = PBXFileReference; lastKnownFileType = folder; name = shadow_play; path = .; sourceTree = SOURCE_ROOT; };
+		21B40473A05BBCB95D571D60 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		252CD5A4A4968C93AAEE5DDC /* PlayModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayModel.swift; sourceTree = "<group>"; };
+		42C61FDBEECE9C662F7B4285 /* ControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlView.swift; sourceTree = "<group>"; };
+		5609A56F2A2230F1B9CECCE8 /* JigsawArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JigsawArt.swift; sourceTree = "<group>"; };
+		5F528645AB586752172B6C4C /* ShadowPlay.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ShadowPlay.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		820D21E8CA63EF96E0C374D2 /* CameraTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraTracker.swift; sourceTree = "<group>"; };
+		B03131A87772441AF3DC89B4 /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
+		BBC6BD42A39033A4870E30FF /* WallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallView.swift; sourceTree = "<group>"; };
+		C23F4ACD572481622F1AFC78 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		F4D82896ECFC370137518C3C /* ShadowPlayApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShadowPlayApp.swift; sourceTree = "<group>"; };
+		"TEMP_C633660B-2E0F-4926-AA11-CB46DE8B16E7" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5A3721E4C60CA99BDA902D98 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				41626FF54F4EFCB9A7173E78 /* ShadowPlayCore in Frameworks */,
+				9194747141E95CD2F1DF42BA /* GameCore in Frameworks */,
+				1C683FD1C9AB6BA10BAF695D /* GameCoreAudio in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0E918DC6B75A38CA63DB34BA /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5F528645AB586752172B6C4C /* ShadowPlay.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		2DE4947D5F59CCFCC44C3E24 = {
+			isa = PBXGroup;
+			children = (
+				494AD8A01891B52DF135E7C0 /* Packages */,
+				47C27FE90E822B8F221CE799 /* ShadowPlayApp */,
+				0E918DC6B75A38CA63DB34BA /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		47C27FE90E822B8F221CE799 /* ShadowPlayApp */ = {
+			isa = PBXGroup;
+			children = (
+				21B40473A05BBCB95D571D60 /* Assets.xcassets */,
+				820D21E8CA63EF96E0C374D2 /* CameraTracker.swift */,
+				42C61FDBEECE9C662F7B4285 /* ControlView.swift */,
+				B03131A87772441AF3DC89B4 /* Feedback.swift */,
+				C23F4ACD572481622F1AFC78 /* Info.plist */,
+				5609A56F2A2230F1B9CECCE8 /* JigsawArt.swift */,
+				252CD5A4A4968C93AAEE5DDC /* PlayModel.swift */,
+				F4D82896ECFC370137518C3C /* ShadowPlayApp.swift */,
+				BBC6BD42A39033A4870E30FF /* WallView.swift */,
+			);
+			path = ShadowPlayApp;
+			sourceTree = "<group>";
+		};
+		494AD8A01891B52DF135E7C0 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				024DD45C46578431903B3804 /* shadow_play */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		"TEMP_9B6D113C-FBCD-4FD4-9CB2-60766AF8F599" /* shadow_play */ = {
+			isa = PBXGroup;
+			children = (
+				"TEMP_C633660B-2E0F-4926-AA11-CB46DE8B16E7" /* Config.xcconfig */,
+			);
+			path = shadow_play;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		7B9A77D93CC130F0C6B4E0FC /* ShadowPlay */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CC1864CCA93AE977D91958B8 /* Build configuration list for PBXNativeTarget "ShadowPlay" */;
+			buildPhases = (
+				847743DCB96B92FAEAE355AE /* Sources */,
+				BB0CC48BF266C0A48943616A /* Resources */,
+				5A3721E4C60CA99BDA902D98 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ShadowPlay;
+			packageProductDependencies = (
+				3BAC0B7DECAEEC098BEF3C94 /* ShadowPlayCore */,
+				8AFE4F72B3B792112B860BA3 /* GameCore */,
+				2EF0EAFE49E019363786EC39 /* GameCoreAudio */,
+			);
+			productName = ShadowPlay;
+			productReference = 5F528645AB586752172B6C4C /* ShadowPlay.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		82DDEED5EE00CE43AF21E829 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					7B9A77D93CC130F0C6B4E0FC = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 20F5031B6F7EA70B11EC0BB8 /* Build configuration list for PBXProject "ShadowPlay" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 2DE4947D5F59CCFCC44C3E24;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				0EDA96D32D199F92A73DD49E /* XCRemoteSwiftPackageReference "gamecore" */,
+				D04A927FDF0FE5366E48EB50 /* XCLocalSwiftPackageReference "." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 0E918DC6B75A38CA63DB34BA /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				7B9A77D93CC130F0C6B4E0FC /* ShadowPlay */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BB0CC48BF266C0A48943616A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				974C0B13CCDC8E916A388BD3 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		847743DCB96B92FAEAE355AE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DE201B432CE58C97221EE682 /* CameraTracker.swift in Sources */,
+				6E82A0EE68CED095DF0AE972 /* ControlView.swift in Sources */,
+				B490F0B73134CCDFCD672398 /* Feedback.swift in Sources */,
+				233DEFD9C109C4CEDAC7EA16 /* JigsawArt.swift in Sources */,
+				4DCF337E4594005815D7AF39 /* PlayModel.swift in Sources */,
+				03941F5F7B76BEC8A7EF9AC2 /* ShadowPlayApp.swift in Sources */,
+				81F7E0AB669D46554F740D4E /* WallView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		933AC537F3501147DC02F585 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_C633660B-2E0F-4926-AA11-CB46DE8B16E7" /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A425DADC660A7A85871D4B23 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_C633660B-2E0F-4926-AA11-CB46DE8B16E7" /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		CB9919B719D8EF26F28D1AA5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = ShadowPlayApp/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = charlog.co.shadowplay;
+				PRODUCT_NAME = ShadowPlay;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		EFC4BB10E0B72828D3FFEB6F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = ShadowPlayApp/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = charlog.co.shadowplay;
+				PRODUCT_NAME = ShadowPlay;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		20F5031B6F7EA70B11EC0BB8 /* Build configuration list for PBXProject "ShadowPlay" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				933AC537F3501147DC02F585 /* Debug */,
+				A425DADC660A7A85871D4B23 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CC1864CCA93AE977D91958B8 /* Build configuration list for PBXNativeTarget "ShadowPlay" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CB9919B719D8EF26F28D1AA5 /* Debug */,
+				EFC4BB10E0B72828D3FFEB6F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		D04A927FDF0FE5366E48EB50 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		0EDA96D32D199F92A73DD49E /* XCRemoteSwiftPackageReference "gamecore" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/misramayank/gamecore";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		2EF0EAFE49E019363786EC39 /* GameCoreAudio */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0EDA96D32D199F92A73DD49E /* XCRemoteSwiftPackageReference "gamecore" */;
+			productName = GameCoreAudio;
+		};
+		3BAC0B7DECAEEC098BEF3C94 /* ShadowPlayCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ShadowPlayCore;
+		};
+		8AFE4F72B3B792112B860BA3 /* GameCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0EDA96D32D199F92A73DD49E /* XCRemoteSwiftPackageReference "gamecore" */;
+			productName = GameCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 82DDEED5EE00CE43AF21E829 /* Project object */;
+}

@@ -1,0 +1,157 @@
+import Foundation
+import GameCore
+import simd
+
+/// Learns how high his shadow's hands get, in wall units, so things stay reachable.
+public struct Reach: Codable, Sendable {
+    /// A starting guess, from the first tries.
+    public static let usual = 0.58
+    var heights: [Double] = []
+    public init() {}
+
+    public mutating func add(_ hand: SIMD2<Double>) {
+        guard (0...1).contains(hand.y), (0...Wall.aspect).contains(hand.x) else { return }
+        heights.append(hand.y)
+        if heights.count > 900 { heights.removeFirst(300) }
+    }
+
+    /// A height he gets to regularly, not his single best stretch.
+    public var top: Double {
+        guard heights.count >= 150 else { return Self.usual }
+        return min(max(heights.sorted()[heights.count / 10], 0.40), 0.62)
+    }
+}
+
+public enum JigsawEvent: Sendable, Equatable { case started, grabbed, placed, finished }
+
+/// One big piece at a time. A hand carries it; any other touch of his shadow nudges it home. It cannot go wrong.
+public struct JigsawGame: Codable, Sendable {
+    public enum Tuning {
+        public static let bottom = 0.96
+        public static let snap = 0.10
+        /// Extra reach around a loose piece.
+        public static let grab = 0.05
+        /// Hold on this long when tracking loses the hand.
+        public static let patience = 1.0
+        public static let nudge = 0.16
+        public static let celebration = 7.0
+        public static let pictures = 4
+        /// Finished four-piece puzzles before six pieces.
+        public static let easyPuzzles = 4
+    }
+
+    public struct Board: Codable, Sendable, Equatable {
+        public var origin, size: SIMD2<Double>
+        public var columns: Int
+        public var rows = 2
+        public var piece: SIMD2<Double> { size / SIMD2(Double(columns), Double(rows)) }
+        public var count: Int { columns * rows }
+        public func home(_ i: Int) -> SIMD2<Double> {
+            origin + piece * SIMD2(Double(i % columns) + 0.5, Double(i / columns) + 0.5)
+        }
+    }
+
+    public private(set) var board: Board
+    public private(set) var picture = 0
+    public private(set) var finished = 0
+    public private(set) var placed: [Int] = []
+    /// The piece waiting or being carried.
+    public private(set) var loose: Int?
+    public private(set) var position = SIMD2<Double>.zero
+    public private(set) var holder: String?
+    public private(set) var celebrating = 0.0
+    public private(set) var time = 0.0
+    var order: [Int] = []
+    var lost = 0.0, waiting = 0.0
+    var onLeft = true
+    var rng: SeededRNG
+
+    public init(seed: UInt64, reachTop: Double = Reach.usual) {
+        rng = SeededRNG(seed: seed)
+        board = Self.board(top: reachTop, columns: 2)
+        deal()
+    }
+
+    /// As tall as he can reach, in the middle, leaving room for a loose piece on both sides.
+    static func board(top: Double, columns: Int) -> Board {
+        let height = min(Tuning.bottom - top, 0.46)
+        let size = SIMD2(height * 1.5, height)
+        return Board(origin: [(Wall.aspect - size.x) / 2, Tuning.bottom - height], size: size, columns: columns)
+    }
+
+    private mutating func deal() {
+        placed = []
+        order = Array(0..<board.count).shuffled(using: &rng)
+        nextPiece()
+    }
+
+    private mutating func nextPiece() {
+        holder = nil; lost = 0; waiting = 0.5
+        loose = order.popLast()
+        let gap = board.piece.x / 2 + 0.06
+        position = [onLeft ? board.origin.x - gap : board.origin.x + board.size.x + gap, board.origin.y + board.size.y * 0.5]
+        onLeft.toggle()
+    }
+
+    public mutating func step(_ dt: Double, hands: [String: SIMD2<Double>], shadow: [SIMD2<Double>] = [],
+                              reachTop: Double = Reach.usual) -> [JigsawEvent] {
+        time += dt
+        if celebrating > 0 {
+            celebrating -= dt
+            guard celebrating <= 0 else { return [] }
+            celebrating = 0
+            picture = (picture + 1) % Tuning.pictures
+            board = Self.board(top: reachTop, columns: finished >= Tuning.easyPuzzles ? 3 : 2)
+            deal()
+            return [.started]
+        }
+        guard let piece = loose else { return [] }
+        waiting = max(0, waiting - dt)
+        guard waiting == 0 else { return [] }
+
+        var events: [JigsawEvent] = []
+        let half = board.piece / 2 + SIMD2(repeating: Tuning.grab)
+        func touches(_ p: SIMD2<Double>) -> Bool { abs(p.x - position.x) < half.x && abs(p.y - position.y) < half.y }
+
+        if let id = holder {
+            if let hand = hands[id] {
+                lost = 0
+                // A little above the hand, so its shadow doesn't hide the piece.
+                position += (hand - SIMD2(0, board.piece.y * 0.3) - position) * (1 - exp(-dt * 10))
+            } else {
+                lost += dt
+                if lost > Tuning.patience { holder = nil }
+            }
+        }
+        if holder == nil || lost > 0 {
+            if let near = hands.filter({ touches($0.value) })
+                .min(by: { ($0.value - position).lengthSquared < ($1.value - position).lengthSquared }) {
+                if holder == nil { events.append(.grabbed) }
+                holder = near.key; lost = 0
+            } else if shadow.contains(where: touches) {
+                let way = board.home(piece) - position
+                position += way / max(0.001, simd_length(way)) * min(simd_length(way), Tuning.nudge * dt)
+            }
+        }
+        position.x = min(max(position.x, board.piece.x / 2), Wall.aspect - board.piece.x / 2)
+        position.y = min(max(position.y, board.piece.y / 2), 1 - board.piece.y / 2)
+
+        if simd_distance(position, board.home(piece)) < Tuning.snap {
+            placed.append(piece)
+            events.append(.placed)
+            if order.isEmpty {
+                loose = nil; holder = nil
+                finished += 1
+                celebrating = Tuning.celebration
+                events.append(.finished)
+            } else {
+                nextPiece()
+            }
+        }
+        return events
+    }
+}
+
+extension SIMD2<Double> {
+    var lengthSquared: Double { simd_length_squared(self) }
+}

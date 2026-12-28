@@ -1,0 +1,64 @@
+name: ShadowPlay
+options:
+  bundleIdPrefix: charlog.co
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "27.0"
+
+# The signing team comes from Local.xcconfig, which is not in git.
+configFiles:
+  Debug: Config.xcconfig
+  Release: Config.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    TARGETED_DEVICE_FAMILY: "1"
+
+packages:
+  ShadowPlayCore:
+    path: .
+  gamecore:
+    url: https://github.com/misramayank/gamecore
+    branch: main
+
+targets:
+  ShadowPlay:
+    type: application
+    platform: iOS
+    deploymentTarget: "27.0"
+    sources: [ShadowPlayApp]
+    dependencies:
+      - package: ShadowPlayCore
+      - package: gamecore
+        products: [GameCore, GameCoreAudio]
+    settings:
+      base:
+        PRODUCT_NAME: ShadowPlay
+        PRODUCT_BUNDLE_IDENTIFIER: charlog.co.shadowplay
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: ShadowPlayApp/Info.plist
+      properties:
+        CFBundleDisplayName: Shadow Play
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CADisableMinimumFrameDurationOnPhone: true
+        NSCameraUsageDescription: Shadow Play watches where hands are so their shadows can pop balloons. Video is never saved or sent anywhere.
+        UILaunchScreen: {}
+        # Camera pictures are upright only this way round (USB port on the right).
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeRight]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        ITSAppUsesNonExemptEncryption: false
+
+schemes:
+  ShadowPlay:
+    build:
+      targets:
+        ShadowPlay: all

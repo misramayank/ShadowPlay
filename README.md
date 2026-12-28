@@ -74,3 +74,7 @@ The simulator has no LiDAR, so it opens a demo where you pop things by touching 
 | [`SPEC.md`](SPEC.md) | The rules in full |
 
 The pictures were generated with OpenAI's image tool. The music and sounds are made in code.
+
+## License
+
+[MIT](LICENSE)

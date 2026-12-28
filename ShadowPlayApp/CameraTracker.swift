@@ -30,6 +30,8 @@ nonisolated struct TrackResult: Sendable {
     var player: SIMD3<Double>?
     /// Shadow of everything that was not there in the empty room, as wall points.
     var silhouette: [SIMD2<Double>] = []
+    /// The part of the silhouette that is the player's hands and arms.
+    var arms: [SIMD2<Double>] = []
 }
 
 nonisolated struct TrackConfig: Sendable {
@@ -66,8 +68,12 @@ nonisolated final class CameraTracker: NSObject, AVCaptureDataOutputSynchronizer
     private let faceRequest = VNDetectFaceRectanglesRequest()
     private var config = TrackConfig()
     private var frame = 0
+    /// Bodies from the last time they were seen. Bodies are only looked for every other frame.
+    private var shapes: [(shape: BodyShape, isPlayer: Bool)] = []
+    private var shapesTime = 0.0
     private var onResult: (@Sendable (TrackResult) -> Void)?
 
+    private var newShapes: [(shape: BodyShape, isPlayer: Bool)] = []
     private var capture: (sum: Capture, counts: [Float], left: Int, total: Int,
                           done: CheckedContinuation<Capture, Never>)?
 
@@ -149,8 +155,10 @@ nonisolated final class CameraTracker: NSObject, AVCaptureDataOutputSynchronizer
         frame += 1
         // Body tracking is what heats the phone, and the shadow comes from LiDAR, so do it every other frame.
         var result = frame.isMultiple(of: 2) ? track(picture, map) : TrackResult()
-        addSilhouette(to: &result, map)
         result.time = v.timestamp.seconds
+        if frame.isMultiple(of: 2), !newShapes.isEmpty { shapes = newShapes; shapesTime = result.time }
+        if result.time - shapesTime > 0.5 { shapes = [] }
+        addSilhouette(to: &result, map)
         result.delay = CMClockGetTime(CMClockGetHostTimeClock()).seconds - result.time
         onResult?(result)
     }
@@ -198,6 +206,7 @@ nonisolated final class CameraTracker: NSObject, AVCaptureDataOutputSynchronizer
 
     private func track(_ picture: CVPixelBuffer, _ depthMap: DepthMap) -> TrackResult {
         var result = TrackResult()
+        newShapes = []
         guard let map = config.map else { return result }
         result.hasBodies = true
         try? VNImageRequestHandler(cvPixelBuffer: picture, orientation: .up).perform([bodyRequest, faceRequest])
@@ -236,6 +245,26 @@ nonisolated final class CameraTracker: NSObject, AVCaptureDataOutputSynchronizer
             players = child.map { [$0] } ?? []
         }
         result.player = players.first?.centre
+
+        // Picture heights, so distances are the same in both directions.
+        func flat(_ p: SIMD2<Double>) -> SIMD2<Double> { [p.x * 4 / 3, p.y] }
+        func limb(_ b: Body, _ wrist: VNHumanBodyPoseObservation.JointName, _ elbow: VNHumanBodyPoseObservation.JointName)
+            -> (elbow: SIMD2<Double>?, wrist: SIMD2<Double>, hand: SIMD2<Double>)? {
+            guard let w = b.points[wrist].map({ flat(place($0)) }) else { return nil }
+            let e = b.points[elbow].map { flat(place($0)) }
+            return (e, w, e.map { w + (w - $0) * 0.45 } ?? w)
+        }
+        for b in bodies {
+            guard let neck = b.points[.neck].map({ flat(place($0)) }) else { continue }
+            // Hips are often hidden by the bed: guess them from the shoulders.
+            let shoulders = [b.points[.leftShoulder], b.points[.rightShoulder]].compactMap { $0 }.map { flat(place($0)) }
+            let width = shoulders.count == 2 ? simd_distance(shoulders[0], shoulders[1]) : 0.1
+            let hips = b.points[.root].map { flat(place($0)) } ?? neck + [0, max(0.08, width * 1.5)]
+            let head = (b.points[.nose] ?? b.points[.leftEar] ?? b.points[.rightEar]).map { flat(place($0)) }
+            let shape = BodyShape(neck: neck, hips: hips, head: head,
+                                  arms: [limb(b, .leftWrist, .leftElbow), limb(b, .rightWrist, .rightElbow)].compactMap { $0 })
+            newShapes.append((shape, players.contains { $0.centre == b.centre }))
+        }
         for (i, b) in players.enumerated() {
             for (side, wristName, elbowName) in [("L", VNHumanBodyPoseObservation.JointName.leftWrist, .leftElbow),
                                                  ("R", .rightWrist, VNHumanBodyPoseObservation.JointName.rightElbow)] {
@@ -273,6 +302,11 @@ nonisolated final class CameraTracker: NSObject, AVCaptureDataOutputSynchronizer
                     let p = map.intrinsics.point(at: image, depth: Double(depthMap.values[i]))
                     if let s = map.shadow(of: p), (0...Wall.aspect).contains(s.x), (0...1).contains(s.y) {
                         result.silhouette.append(s)
+                        // Each point belongs to the nearest person.
+                        let q = SIMD2(image.x * 4 / 3, image.y)
+                        if let owner = shapes.min(by: { $0.shape.distance(to: q) < $1.shape.distance(to: q) }), owner.isPlayer, owner.shape.isArm(q) {
+                            result.arms.append(s)
+                        }
                     }
                 }
             }

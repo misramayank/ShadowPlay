@@ -247,3 +247,18 @@ func play(_ g: inout BalloonGame, seconds: Double) -> [GameEvent] {
     #expect(seconds(tapping: true) < seconds(tapping: false))
     #expect(seconds(tapping: false) < 20)
 }
+
+@Test func onlyHandsAndArmsCount() {
+    // Torso 0.2 high, right arm stretched out to the side.
+    var b = BodyShape(neck: [0.6, 0.4], hips: [0.6, 0.6], head: [0.6, 0.3],
+                      arms: [(elbow: [0.75, 0.42], wrist: [0.85, 0.42], hand: [0.89, 0.42])])
+    #expect(b.isArm([0.88, 0.42]) && b.isArm([0.8, 0.41]))
+    #expect(!b.isArm([0.6, 0.3]) && !b.isArm([0.6, 0.2]), "head")
+    #expect(!b.isArm([0.62, 0.5]) && !b.isArm([0.55, 0.8]), "body and legs")
+    // The other arm wasn't recognised, but something is sticking out there.
+    #expect(b.isArm([0.32, 0.45]))
+    // A hand held in front of the face counts. The rest of the head still doesn't.
+    b.arms = [(elbow: [0.72, 0.42], wrist: [0.66, 0.33], hand: [0.64, 0.3])]
+    #expect(b.isArm([0.64, 0.3]))
+    #expect(!b.isArm([0.53, 0.24]))
+}

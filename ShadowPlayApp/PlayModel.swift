@@ -81,7 +81,7 @@ final class PlayModel {
     var lookAhead = 0.08
     var safeRadius = 0.6
     var childOnly = false { didSet { pushConfig() } }
-    var wholeShadow = true
+    var wholeShadow = false
     private(set) var safeSpot: SIMD3<Double>?
 
     @ObservationIgnored let camera = CameraTracker()
@@ -308,6 +308,7 @@ final class PlayModel {
         guard result.hasBodies else {
             latest.time = result.time
             latest.silhouette = result.silhouette
+            latest.arms = result.arms
             return
         }
         latest = result
@@ -338,9 +339,9 @@ final class PlayModel {
                        map?.plane.distance(h.room) ?? -1)
             }
             let torsos = result.torsos.map { String(format: "%.2f", $0) }.joined(separator: "/")
-            log.write(String(format: "fps=%.0f delay=%.0fms popped=%d heat=%d faces=%d shadow=%d torso=%@ ", fps, result.delay * 1000,
+            log.write(String(format: "fps=%.0f delay=%.0fms popped=%d heat=%d faces=%d shadow=%d arms=%d torso=%@ ", fps, result.delay * 1000,
                              game.popped, ProcessInfo.processInfo.thermalState.rawValue,
-                             result.heads.count, result.silhouette.count, torsos) + hands.joined(separator: " | "))
+                             result.heads.count, result.silhouette.count, result.arms.count, torsos) + hands.joined(separator: " | "))
         }
     }
 
@@ -372,8 +373,10 @@ final class PlayModel {
             shadow = (0..<22).flatMap { i in (-1...1).map { base + SIMD2(sin(a), -cos(a)) * Double(i) * 0.028 + SIMD2(Double($0) * 0.028, 0) } }
             demoShadow = shadow
         }
-        if wholeShadow { touches += shadow }
-        if mode == .jigsaw { playJigsaw(dt, shadow: wholeShadow ? shadow : []); return }
+        let arms = now - latest.time < 0.3 ? latest.arms : []
+        let popping = wholeShadow || (autoplay && isDemo) ? shadow : arms
+        touches += popping
+        if mode == .jigsaw { playJigsaw(dt, shadow: popping); return }
         if let finger { touches.append(finger) }
         for event in game.step(dt, touches: touches, shadow: shadow) {
             switch event {

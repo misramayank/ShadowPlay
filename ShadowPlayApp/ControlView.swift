@@ -72,7 +72,7 @@ struct ControlView: View {
         if !model.isDemo {
             Stats(model: model)
             Toggle("Only follow the child", isOn: $model.childOnly)
-            Toggle("Whole shadow counts, not just hands", isOn: $model.wholeShadow)
+            Toggle("Head and body count too", isOn: $model.wholeShadow)
             Toggle("Black out faces turned to the projector", isOn: $model.headBlackout)
             Toggle("Show hand rings", isOn: $model.showDots)
             slider("Look ahead", value: $model.lookAhead, in: 0...0.2, text: "\(Int(model.lookAhead * 1000)) ms")

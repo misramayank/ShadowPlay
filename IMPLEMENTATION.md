@@ -17,5 +17,8 @@
 - Fourteen vehicles on the road, in the same game as the balloons.
 - The game buttons ignored taps on the phone, probably because the panel was rebuilt every frame. Live values now sit in their own small views.
 
+## 0.5 Hands and arms only
+- With the whole shadow counting, heads popped things by accident. `BodyShape` now sorts LiDAR points into arms and the rest. Toys still bounce off the whole shadow.
+
 ## Notes
 - Pictures were generated with OpenAI's image tool through Codex. Sources are in `design/art`; `design/make_assets.py` makes the app's versions.

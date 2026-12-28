@@ -46,7 +46,7 @@ The phone's controls include a calm mode, music, brightness, following only the 
 1. **Find the picture.** The camera sees nine projected dots, which map its view to the picture.
 2. **Find the wall.** LiDAR measures the empty room and fits a plane to the wall.
 3. **Find the projector.** Its position is estimated from the picture's size and the phone's height. Fine-tuning measures it instead: a grown-up covers four dots with a fist's shadow, and the lines from each dot through the fist meet at the lens.
-4. **Find the child.** Anything nearer than the empty room did is the child. A real shadow has no depth, so it never confuses the tracking. Apple's Vision framework finds the hands.
+4. **Find the child.** Anything nearer than the empty room did is the child. A real shadow has no depth, so it never confuses the tracking. Apple's Vision framework finds the body, so hands and arms count and the head doesn't.
 5. **Cast the shadow.** Each point is projected from the lens onto the wall, which says what the shadow is touching.
 
 Video is only used live, on the phone. It is never saved or sent anywhere. The app keeps a small text log of tracking numbers, which is overwritten at each launch.

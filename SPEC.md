@@ -2,7 +2,7 @@
 
 Numbers are in `BalloonGame.Tuning`.
 
-1. Balloons, fast balloons, giants and bubbles float up. Any part of his shadow near one pops it. A phone setting limits this to hands.
+1. Balloons, fast balloons, giants and bubbles float up. The shadow of a hand or arm near one pops it, even in front of the head. The head, body and legs don't count unless a phone setting turns them on.
 2. A giant takes three hits, bouncing away and shrinking, and drops five vehicles. Other balloons drop one; bubbles none.
 3. Vehicles fall, bounce off his shadow and the ground, land on their wheels, and fade after 9 s.
 4. New balloons start away from his shadow, so he reaches for them.
@@ -24,6 +24,6 @@ Rescan whenever the phone or projector moves, or the app restarts.
 ## Jigsaw
 1. The board sits in the middle, from the height he reaches regularly down to 0.96. One loose piece waits beside it, left and right in turn.
 2. A hand's shadow picks the piece up and carries it. If tracking loses the hand, the piece waits a second before it is let go.
-3. Any other touch of his shadow nudges the piece towards its place.
+3. Any other touch of an arm's shadow nudges the piece towards its place.
 4. Close to its place, it snaps in. It cannot be put in the wrong place.
 5. A finished picture brings a rainbow and a truck, then the next picture. Six pieces after four puzzles.

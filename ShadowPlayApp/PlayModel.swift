@@ -1,3 +1,4 @@
+import CoreMotion
 import GameCore
 import Observation
 import QuartzCore
@@ -31,15 +32,31 @@ struct FacePatch {
 final class PlayModel {
     static let shared = PlayModel()
 
-    enum Mode: String, CaseIterable { case pop = "Pop", jigsaw = "Jigsaw" }
+    enum Mode: String, CaseIterable { case pop = "Pop", jigsaw = "Jigsaw", draw = "Draw", snow = "Snow" }
     var mode = Mode.pop {
         didSet {
             truck = nil
+            feedback.setSnow(mode == .snow)
             log.write("game: \(mode.rawValue)")
         }
     }
-    private(set) var jigsaw = JigsawGame(seed: UInt64.random(in: 1...UInt64.max))
+    private(set) var jigsaw: JigsawGame
+    private static let piecesKey = "jigsawPieces"
+    var puzzlePieces: Int {
+        didSet {
+            guard puzzlePieces != oldValue else { return }
+            UserDefaults.standard.set(puzzlePieces, forKey: Self.piecesKey)
+            truck = nil
+            jigsaw.resize(to: puzzlePieces, reachTop: reach.top)
+        }
+    }
+    private(set) var drawing = DrawGame()
+    private(set) var snow = SnowGame(seed: UInt64.random(in: 1...UInt64.max))
     @ObservationIgnored private var reach = Reach()
+    /// Stands in for a hand when tracking sees an arm but no hand.
+    @ObservationIgnored private var tip = PointFilter()
+    /// The top of his shadow, often his head. Paints when no hand or arm is seen.
+    @ObservationIgnored private var top = PointFilter()
 
     enum Phase: Equatable { case setup, scanning, finding(Int), playing }
 
@@ -60,6 +77,8 @@ final class PlayModel {
     private(set) var patches: [FacePatch] = []
     private(set) var paused = false
     private(set) var outside = false
+    /// The phone was turned since the scan, so shadows land in the wrong place.
+    private(set) var phoneMoved = false
     private(set) var clock = 0.0
     /// The bar's shown level, which glides to the real one.
     private(set) var barLevel = 0.0
@@ -86,6 +105,8 @@ final class PlayModel {
 
     @ObservationIgnored let camera = CameraTracker()
     @ObservationIgnored private let feedback = Feedback()
+    @ObservationIgnored private let motion = CMMotionManager()
+    @ObservationIgnored private var phoneWatch = PhoneWatch()
     @ObservationIgnored private var map: WallMap?
     @ObservationIgnored private var emptyRoom: [Float] = []
     @ObservationIgnored private var filters: [String: PointFilter] = [:]
@@ -95,6 +116,7 @@ final class PlayModel {
     @ObservationIgnored private var link: CADisplayLink?
     @ObservationIgnored private var lastTick = 0.0
     @ObservationIgnored private var lastLog = 0.0
+    @ObservationIgnored private var resting = false
     @ObservationIgnored private var demoHand = SIMD2(0.9, 0.9)
     /// Simulator only: a waving arm, to see the game without a camera.
     @ObservationIgnored private let autoplay = ProcessInfo.processInfo.arguments.contains("-autoplay")
@@ -102,11 +124,23 @@ final class PlayModel {
 
     private let targets: [SIMD2<Double>] = [[0.45, 0.3], [1.33, 0.3], [0.55, 0.6], [1.23, 0.6]]
 
+    init() {
+        let saved = UserDefaults.standard.integer(forKey: Self.piecesKey)
+        let pieces = JigsawGame.Tuning.sizes.contains(saved) ? saved : JigsawGame.Tuning.usualSize
+        puzzlePieces = pieces
+        jigsaw = JigsawGame(seed: UInt64.random(in: 1...UInt64.max), pieces: pieces)
+    }
+
     func start() async {
         guard link == nil else { return }
         if ProcessInfo.processInfo.arguments.contains("-jigsaw") { mode = .jigsaw }
+        if ProcessInfo.processInfo.arguments.contains("-draw") { mode = .draw }
+        if ProcessInfo.processInfo.arguments.contains("-snow") { mode = .snow }
         UIApplication.shared.isIdleTimerDisabled = true
+        UIDevice.current.isBatteryMonitoringEnabled = true
         feedback.start()
+        motion.deviceMotionUpdateInterval = 1 / 60
+        motion.startDeviceMotionUpdates()
         Task { for _ in 0..<4 { logScenes(); try? await Task.sleep(for: .seconds(2)) } }
         let ticker = Ticker { [weak self] in self?.tick() }
         link = CADisplayLink(target: ticker, selector: #selector(Ticker.fire))
@@ -146,6 +180,8 @@ final class PlayModel {
 
         content = .black
         try? await Task.sleep(for: .seconds(1))
+        // Start after the tap on the button has settled.
+        phoneWatch = PhoneWatch(); phoneMoved = false
         let dark = await camera.capture(frames: 6)
         var seen: [SIMD2<Double>] = [], shown: [SIMD2<Double>] = []
         for y in [0.12, 0.5, 0.88] {
@@ -296,15 +332,36 @@ final class PlayModel {
     func clearSafeSpot() { safeSpot = nil; outside = false }
     func togglePause() { paused.toggle(); updateMusic() }
     private func updateMusic() { feedback.setMusic(music && phase == .playing && !paused) }
-    func touchWall(_ p: SIMD2<Double>?) { finger = p }
+    func touchWall(_ p: SIMD2<Double>?) {
+        finger = p
+        if p == nil { drawing.lift("finger") }
+    }
+    func clearDrawing() { drawing.clear(); feedback.wipe() }
 
     private func pushConfig() {
         camera.set(TrackConfig(map: map, emptyRoom: emptyRoom, childOnly: childOnly && phase == .playing))
     }
 
+    /// Draws less often while nobody is there.
+    private func rest(_ on: Bool) {
+        guard on != resting else { return }
+        resting = on
+        link?.preferredFrameRateRange = on ? CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30) : .default
+        log.write(on ? "nobody here, resting" : "somebody is back")
+    }
+
     private func receive(_ result: TrackResult) {
+        rest(result.resting)
         let gap = result.time - latest.time
         if gap > 0 { fps += (1 / gap - fps) * 0.1 }
+        if let p = result.tip { tip.add(p, time: result.time) }
+        if mode == .draw {
+            let s = result.silhouette
+            // Skip specks: the top must have shadow around it.
+            if let p = s.sorted(by: { $0.y < $1.y }).first(where: { p in s.count { simd_distance($0, p) < 0.08 } >= 4 }) {
+                top.add(p, time: result.time)
+            }
+        }
         guard result.hasBodies else {
             latest.time = result.time
             latest.silhouette = result.silhouette
@@ -339,9 +396,20 @@ final class PlayModel {
                        map?.plane.distance(h.room) ?? -1)
             }
             let torsos = result.torsos.map { String(format: "%.2f", $0) }.joined(separator: "/")
-            log.write(String(format: "fps=%.0f delay=%.0fms popped=%d heat=%d faces=%d shadow=%d arms=%d torso=%@ ", fps, result.delay * 1000,
+            log.write(String(format: "battery=%.0f%@ fps=%.0f delay=%.0fms wait=%.0fms skipped=%d popped=%d heat=%d faces=%d shadow=%d arms=%d tilt=%.1f turn=%.1f torso=%@ ", Double(UIDevice.current.batteryLevel) * 100,
+                             UIDevice.current.batteryState == .unplugged ? "" : "+", fps, result.delay * 1000, result.age * 1000, result.skipped,
                              game.popped, ProcessInfo.processInfo.thermalState.rawValue,
-                             result.heads.count, result.silhouette.count, result.arms.count, torsos) + hands.joined(separator: " | "))
+                             result.heads.count, result.silhouette.count, result.arms.count, phoneWatch.tilted, phoneWatch.turned, torsos) + hands.joined(separator: " | "))
+        }
+    }
+
+    private func watchPhone() {
+        guard let m = motion.deviceMotion else { return }
+        phoneWatch.add(down: [m.gravity.x, m.gravity.y, m.gravity.z],
+                       rate: [m.rotationRate.x, m.rotationRate.y, m.rotationRate.z], time: m.timestamp)
+        if phoneWatch.moved, !phoneMoved, phase == .playing {
+            phoneMoved = true
+            log.write(String(format: "phone moved %.1f degrees since the scan", phoneWatch.degrees))
         }
     }
 
@@ -349,6 +417,7 @@ final class PlayModel {
         let now = CACurrentMediaTime()
         let dt = min(0.05, now - lastTick)
         lastTick = now; clock = now
+        watchPhone()
         // Fade in fast, hold through brief misses, then fade out slowly, so it never flickers.
         for i in patches.indices {
             let seen = now - patches[i].lastSeen < 0.6
@@ -360,12 +429,18 @@ final class PlayModel {
         bursts.removeAll { now - $0.start > 0.6 }
         guard !paused, !outside else { return }
         barLevel += (game.progress - barLevel) * (1 - exp(-dt * 5))
-        partyGlow += (((mode == .jigsaw ? jigsaw.celebrating > 0 : game.partyLeft > 0) ? 1 : 0) - partyGlow) * (1 - exp(-dt * 2.5))
-        let puzzle = Double(jigsaw.placed.count) / Double(jigsaw.board.count)
-        feedback.setMood(progress: mode == .jigsaw ? puzzle : game.progress,
-                         party: mode == .jigsaw ? jigsaw.celebrating > 0 : game.partyLeft > 0)
+        let (progress, party) = switch mode {
+        case .pop: (game.progress, game.partyLeft > 0)
+        case .jigsaw: (Double(jigsaw.placed.count) / Double(jigsaw.board.count), jigsaw.celebrating > 0)
+        case .draw, .snow: (0.3, false)
+        }
+        partyGlow += ((party ? 1 : 0) - partyGlow) * (1 - exp(-dt * 2.5))
+        feedback.setMood(progress: progress, party: party)
+        feedback.playCarols(dt)
         moveTruck(dt)
         pieceDrop = game.partyLeft > 0 ? min(1, pieceDrop + dt / 1.1) : 0
+        if mode == .draw { playDrawing(dt); return }
+        if mode == .snow { playSnow(dt); return }
         var touches = Array(handDots.values)
         var shadow = now - latest.time < 0.3 ? latest.silhouette : []
         if autoplay, isDemo {
@@ -376,7 +451,7 @@ final class PlayModel {
         let arms = now - latest.time < 0.3 ? latest.arms : []
         let popping = wholeShadow || (autoplay && isDemo) ? shadow : arms
         touches += popping
-        if mode == .jigsaw { playJigsaw(dt, shadow: popping); return }
+        if mode == .jigsaw { playJigsaw(dt, shadow: popping, body: shadow); return }
         if let finger { touches.append(finger) }
         for event in game.step(dt, touches: touches, shadow: shadow) {
             switch event {
@@ -387,7 +462,45 @@ final class PlayModel {
         }
     }
 
-    private func playJigsaw(_ dt: Double, shadow: [SIMD2<Double>]) {
+    private func playSnow(_ dt: Double) {
+        var shadow = clock - latest.time < 0.3 ? latest.silhouette : []
+        shadow += handDots.values
+        if let finger { shadow.append(finger) }
+        if autoplay, isDemo {
+            let base = SIMD2(0.89 + 0.8 * sin(clock * 0.9), 1.0), a = 0.5 * sin(clock * 1.7)
+            demoShadow = (0..<18).map { base + SIMD2(sin(a), -cos(a)) * Double($0) * 0.03 }
+            shadow += demoShadow
+        }
+        for event in snow.step(dt, shadow: shadow) {
+            feedback.play(event, at: clock)
+            if event != .swept { log.write("snow \(event) picture=\(snow.picture) finished=\(snow.finished)") }
+        }
+    }
+
+    private func playDrawing(_ dt: Double) {
+        var hands = handDots
+        // Hands hanging below the picture don't count as painting.
+        if !hands.values.contains(where: { (0...Wall.aspect).contains($0.x) && (0...1).contains($0.y) }) {
+            if let p = tip.predicted(at: clock, lead: lookAhead) { hands["tip"] = p }
+            else if let p = top.predicted(at: clock, lead: 0) { hands["top"] = p }
+        }
+        if let finger { hands["finger"] = finger }
+        if autoplay, isDemo {
+            // Paint a wavy loop, and fetch a new colour every six seconds.
+            let turn = Int(clock / 6), fetching = clock.truncatingRemainder(dividingBy: 6) < 1.6
+            let goal = fetching ? DrawGame.pots[turn % DrawGame.pots.count]
+                : SIMD2(0.89 + 0.5 * cos(clock * 1.1), 0.5 + 0.3 * sin(clock * 2.3 + Double(turn)))
+            demoHand += (goal - demoHand) * (1 - exp(-dt * 5))
+            hands["demo"] = demoHand
+            demoShadow = (0..<14).map { demoHand + SIMD2(0.012, 0.028) * Double($0) }
+        }
+        for event in drawing.step(dt, hands: hands, shadow: clock - latest.time < 0.3 ? latest.silhouette : []) {
+            feedback.play(event)
+            log.write("draw \(event)")
+        }
+    }
+
+    private func playJigsaw(_ dt: Double, shadow: [SIMD2<Double>], body: [SIMD2<Double>]) {
         var hands = handDots
         if let finger { hands["finger"] = finger }
         if autoplay, isDemo, let loose = jigsaw.loose {
@@ -396,7 +509,7 @@ final class PlayModel {
             hands["demo"] = demoHand
             demoShadow = (0..<14).map { demoHand + SIMD2(0.012, 0.028) * Double($0) }
         }
-        for event in jigsaw.step(dt, hands: hands, shadow: shadow, reachTop: reach.top) {
+        for event in jigsaw.step(dt, hands: hands, shadow: shadow, body: body, reachTop: reach.top) {
             feedback.play(event)
             if event == .finished { truck = -0.35; truckIsFire = jigsaw.finished % 2 == 1; if truckIsFire { feedback.siren() } else { feedback.truckHorn() } }
             log.write(String(format: "jigsaw %@ placed=%d/%d finished=%d reach=%.2f", "\(event)", jigsaw.placed.count,

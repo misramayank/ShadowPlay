@@ -13,6 +13,18 @@ struct WallView: View {
         Color(red: 0.98, green: 0.50, blue: 0.13)
     ]
 
+    /// In the order of `DrawGame.pots`.
+    static let paints: [Color] = [colours[0], colours[4], colours[1], colours[2], Color(red: 0.10, green: 0.30, blue: 0.80), colours[3]]
+
+    private var summary: String {
+        switch model.mode {
+        case .pop: "Game picture, \(model.game.floaters.count) balloons and bubbles"
+        case .jigsaw: "Jigsaw, \(model.jigsaw.placed.count) of \(model.jigsaw.board.count) pieces placed"
+        case .snow: "Snow over a Christmas picture, \(Int(model.snow.progress * 100)) percent swept"
+        case .draw: "Drawing with six paint pots and a rainbow pot"
+        }
+    }
+
     var body: some View {
         Canvas { g, size in
             let unit = size.height
@@ -40,10 +52,16 @@ struct WallView: View {
                 g.stroke(arc, with: .color(.white), style: StrokeStyle(lineWidth: 0.03 * unit, lineCap: .round))
                 blackout(&g, at, unit)
             case .game:
-                scenery(&g, size, at, unit)
-                if model.mode == .jigsaw {
+                if model.mode != .snow { scenery(&g, size, at, unit) }
+                switch model.mode {
+                case .jigsaw:
                     jigsawGame(&g, at, unit)
-                } else {
+                case .snow:
+                    snowGame(&g, size, circle, at, unit)
+                case .draw:
+                    g.fill(all, with: .color(.white.opacity(0.35 * model.brightness)))
+                    painting(&g, circle, at, unit)
+                case .pop:
                     for v in model.game.vehicles { vehicle(v, &g, circle, at, unit) }
                     for toy in model.game.toys { self.toy(toy, &g, at, unit) }
                     for f in model.game.floaters {
@@ -66,11 +84,55 @@ struct WallView: View {
         }
         .background(.black)
         .accessibilityElement()
-        .accessibilityLabel(model.mode == .jigsaw ? "Jigsaw, \(model.jigsaw.placed.count) of \(model.jigsaw.board.count) pieces placed"
-                            : "Game picture, \(model.game.floaters.count) balloons and bubbles")
+        .accessibilityLabel(summary)
     }
 
     private var sky: Color { Color(hue: 0.56, saturation: 0.45, brightness: model.brightness) }
+
+    private func painting(_ g: inout GraphicsContext, _ circle: (SIMD2<Double>, Double) -> Path,
+                          _ at: (SIMD2<Double>) -> CGPoint, _ unit: Double) {
+        let style = StrokeStyle(lineWidth: DrawGame.Tuning.line * unit, lineCap: .round, lineJoin: .round)
+        func rainbowDot(_ p: SIMD2<Double>, _ r: Double) {
+            for (i, paint) in Self.paints.enumerated() {
+                g.fill(circle(p, r * (1 - Double(i) / Double(Self.paints.count))), with: .color(paint))
+            }
+        }
+        let thin = StrokeStyle(lineWidth: DrawGame.Tuning.band * 1.15 * unit, lineCap: .round, lineJoin: .round)
+        for stroke in model.drawing.strokes {
+            if stroke.colour == DrawGame.Tuning.rainbow {
+                if stroke.points.count == 1 { rainbowDot(stroke.points[0], DrawGame.Tuning.band * 3); continue }
+                for (i, band) in stroke.bands.enumerated() {
+                    var line = Path()
+                    line.addLines(band.map(at))
+                    g.stroke(line, with: .color(Self.paints[i]), style: thin)
+                }
+                continue
+            }
+            let colour = GraphicsContext.Shading.color(Self.paints[stroke.colour])
+            if stroke.points.count == 1 { g.fill(circle(stroke.points[0], DrawGame.Tuning.line / 2), with: colour); continue }
+            var line = Path()
+            line.addLines(stroke.points.map(at))
+            g.stroke(line, with: colour, style: style)
+        }
+        // The wipe button, with a ring that fills while it is held.
+        let button = DrawGame.wipe, size = DrawGame.Tuning.potRadius
+        g.fill(circle(button, size + 0.008), with: .color(.white))
+        var icon = g.resolve(Image(systemName: "arrow.counterclockwise"))
+        icon.shading = .color(Color(red: 0.25, green: 0.35, blue: 0.45))
+        let c = at(button), half = size * 0.62 * unit
+        g.draw(icon, in: CGRect(x: c.x - half, y: c.y - half, width: 2 * half, height: 2 * half))
+        if model.drawing.wiping > 0 {
+            var ring = Path()
+            ring.addArc(center: c, radius: size * unit, startAngle: .degrees(-90),
+                        endAngle: .degrees(-90 + 360 * model.drawing.wiping), clockwise: false)
+            g.stroke(ring, with: .color(Self.colours[4]), style: StrokeStyle(lineWidth: 0.016 * unit, lineCap: .round))
+        }
+        for (i, p) in DrawGame.pots.enumerated() {
+            let chosen = i == model.drawing.colour, r = DrawGame.Tuning.potRadius * (chosen ? 1.12 : 1)
+            g.fill(circle(p, r + (chosen ? 0.014 : 0.008)), with: .color(.white))
+            if i == DrawGame.Tuning.rainbow { rainbowDot(p, r) } else { g.fill(circle(p, r), with: .color(Self.paints[i])) }
+        }
+    }
 
     private func blackout(_ g: inout GraphicsContext, _ at: (SIMD2<Double>) -> CGPoint, _ unit: Double) {
         guard model.headBlackout else { return }
@@ -146,7 +208,7 @@ struct WallView: View {
         }
     }
 
-    private func picture(_ name: String, at p: SIMD2<Double>, width: Double, angle: Double, opacity: Double = 1,
+    func picture(_ name: String, at p: SIMD2<Double>, width: Double, angle: Double, opacity: Double = 1,
                          _ g: inout GraphicsContext, _ at: (SIMD2<Double>) -> CGPoint, _ unit: Double) {
         let image = g.resolve(Image(name))
         let w = width * unit, h = w * image.size.height / max(1, image.size.width)

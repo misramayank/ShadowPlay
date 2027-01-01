@@ -16,12 +16,15 @@
 		81F7E0AB669D46554F740D4E /* WallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBC6BD42A39033A4870E30FF /* WallView.swift */; };
 		9194747141E95CD2F1DF42BA /* GameCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8AFE4F72B3B792112B860BA3 /* GameCore */; };
 		974C0B13CCDC8E916A388BD3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 21B40473A05BBCB95D571D60 /* Assets.xcassets */; };
+		A814682609B2EE91F080E465 /* SantaArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09669DE98993BE86C89D6E29 /* SantaArt.swift */; };
 		B490F0B73134CCDFCD672398 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = B03131A87772441AF3DC89B4 /* Feedback.swift */; };
+		CAA35535A5BBD40D9BDA8A63 /* SnowArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC17AE545F1476BBB36169F1 /* SnowArt.swift */; };
 		DE201B432CE58C97221EE682 /* CameraTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 820D21E8CA63EF96E0C374D2 /* CameraTracker.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		024DD45C46578431903B3804 /* shadow_play */ = {isa = PBXFileReference; lastKnownFileType = folder; name = shadow_play; path = .; sourceTree = SOURCE_ROOT; };
+		09669DE98993BE86C89D6E29 /* SantaArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SantaArt.swift; sourceTree = "<group>"; };
 		21B40473A05BBCB95D571D60 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		252CD5A4A4968C93AAEE5DDC /* PlayModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayModel.swift; sourceTree = "<group>"; };
 		42C61FDBEECE9C662F7B4285 /* ControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlView.swift; sourceTree = "<group>"; };
@@ -30,9 +33,10 @@
 		820D21E8CA63EF96E0C374D2 /* CameraTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraTracker.swift; sourceTree = "<group>"; };
 		B03131A87772441AF3DC89B4 /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
 		BBC6BD42A39033A4870E30FF /* WallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallView.swift; sourceTree = "<group>"; };
+		BC17AE545F1476BBB36169F1 /* SnowArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnowArt.swift; sourceTree = "<group>"; };
 		C23F4ACD572481622F1AFC78 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		F4D82896ECFC370137518C3C /* ShadowPlayApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShadowPlayApp.swift; sourceTree = "<group>"; };
-		"TEMP_C633660B-2E0F-4926-AA11-CB46DE8B16E7" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		"TEMP_7D7713DE-CB21-473A-95E3-CAAB59EBC0FD" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -76,7 +80,9 @@
 				C23F4ACD572481622F1AFC78 /* Info.plist */,
 				5609A56F2A2230F1B9CECCE8 /* JigsawArt.swift */,
 				252CD5A4A4968C93AAEE5DDC /* PlayModel.swift */,
+				09669DE98993BE86C89D6E29 /* SantaArt.swift */,
 				F4D82896ECFC370137518C3C /* ShadowPlayApp.swift */,
+				BC17AE545F1476BBB36169F1 /* SnowArt.swift */,
 				BBC6BD42A39033A4870E30FF /* WallView.swift */,
 			);
 			path = ShadowPlayApp;
@@ -90,10 +96,10 @@
 			name = Packages;
 			sourceTree = "<group>";
 		};
-		"TEMP_9B6D113C-FBCD-4FD4-9CB2-60766AF8F599" /* shadow_play */ = {
+		"TEMP_272DD15C-CED2-410F-9EEA-7EE58DA50FD4" /* shadow_play */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_C633660B-2E0F-4926-AA11-CB46DE8B16E7" /* Config.xcconfig */,
+				"TEMP_7D7713DE-CB21-473A-95E3-CAAB59EBC0FD" /* Config.xcconfig */,
 			);
 			path = shadow_play;
 			sourceTree = "<group>";
@@ -181,7 +187,9 @@
 				B490F0B73134CCDFCD672398 /* Feedback.swift in Sources */,
 				233DEFD9C109C4CEDAC7EA16 /* JigsawArt.swift in Sources */,
 				4DCF337E4594005815D7AF39 /* PlayModel.swift in Sources */,
+				A814682609B2EE91F080E465 /* SantaArt.swift in Sources */,
 				03941F5F7B76BEC8A7EF9AC2 /* ShadowPlayApp.swift in Sources */,
+				CAA35535A5BBD40D9BDA8A63 /* SnowArt.swift in Sources */,
 				81F7E0AB669D46554F740D4E /* WallView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -191,7 +199,7 @@
 /* Begin XCBuildConfiguration section */
 		933AC537F3501147DC02F585 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_C633660B-2E0F-4926-AA11-CB46DE8B16E7" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_7D7713DE-CB21-473A-95E3-CAAB59EBC0FD" /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -261,7 +269,7 @@
 		};
 		A425DADC660A7A85871D4B23 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_C633660B-2E0F-4926-AA11-CB46DE8B16E7" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_7D7713DE-CB21-473A-95E3-CAAB59EBC0FD" /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;

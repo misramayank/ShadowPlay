@@ -66,8 +66,21 @@ struct ControlView: View {
     }
 
     @ViewBuilder private var play: some View {
+        if model.phoneMoved {
+            Label("The phone has moved, so shadows won't line up. Clear the room and scan again.", systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+            big("Scan the wall again") { Task { await model.scanWall() } }.disabled(!model.projectorConnected)
+        }
         if model.outside { Label("He has left the safe spot", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
         big(model.paused ? "Play" : "Pause") { model.togglePause() }
+        if model.mode == .draw { big("Clear the drawing") { model.clearDrawing() } }
+        if model.mode == .jigsaw {
+            Text("Puzzle pieces")
+            Picker("Puzzle pieces", selection: $model.puzzlePieces) {
+                ForEach(JigsawGame.Tuning.sizes, id: \.self) { Text("\($0)").tag($0) }
+            }
+            .pickerStyle(.segmented)
+        }
         Score(model: model)
         if !model.isDemo {
             Stats(model: model)
@@ -86,8 +99,10 @@ struct ControlView: View {
         slider("Brightness", value: $model.brightness, in: 0.25...1, text: "\(Int(model.brightness * 100))%")
         if !model.isDemo {
             Button("Fine-tune the aim (4 red dots)") { model.fineTune() }.frame(minHeight: 44)
-            Button("Scan the wall again") { Task { await model.scanWall() } }
-                .frame(minHeight: 44).disabled(!model.projectorConnected)
+            if !model.phoneMoved {
+                Button("Scan the wall again") { Task { await model.scanWall() } }
+                    .frame(minHeight: 44).disabled(!model.projectorConnected)
+            }
         }
     }
 
@@ -142,7 +157,12 @@ private struct HandMarks: View {
 private struct Score: View {
     let model: PlayModel
     var body: some View {
-        Text(model.mode == .jigsaw ? "Puzzles finished: \(model.jigsaw.finished)" : "Popped: \(model.game.popped)").font(.headline)
+        switch model.mode {
+        case .pop: Text("Popped: \(model.game.popped)").font(.headline)
+        case .jigsaw: Text("Puzzles finished: \(model.jigsaw.finished)").font(.headline)
+        case .draw: EmptyView()
+        case .snow: Text("Pictures uncovered: \(model.snow.finished)").font(.headline)
+        }
     }
 }
 

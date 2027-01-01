@@ -162,9 +162,9 @@ func play(_ g: inout BalloonGame, seconds: Double) -> [GameEvent] {
         events += g.step(1 / 60, hands: ["L": hand])
     }
     #expect(g.finished == 1)
-    #expect(events.filter { $0 == .placed }.count == 4)
+    #expect(events.filter { $0 == .placed }.count == JigsawGame.Tuning.usualSize)
     for _ in 0..<500 { events += g.step(1 / 60, hands: [:]) }
-    #expect(events.last == .started && g.picture == 1 && g.placed.isEmpty)
+    #expect(events.last == .started && g.picture == 0 && g.placed.isEmpty)
 }
 
 @Test func touchingWithoutATrackedHandStillWorks() {
@@ -184,15 +184,231 @@ func play(_ g: inout BalloonGame, seconds: Double) -> [GameEvent] {
     #expect(g.holder == nil && g.position == before)
 }
 
-@Test func everythingIsWithinReach() {
-    for top in [0.40, 0.58, 0.62] {
-        for columns in [2, 3] {
-            let b = JigsawGame.board(top: top, columns: columns)
-            #expect(b.origin.y >= top - 0.001 && b.origin.y + b.size.y <= 0.97)
-            // Room for a whole loose piece at the side.
-            #expect(b.origin.x - 0.06 - b.piece.x >= 0)
+@Test func bodyShadowOnlyHelpsAPieceAHandHasHad() {
+    var g = JigsawGame(seed: 5)
+    let start = g.position
+    for _ in 0..<120 { _ = g.step(1 / 60, hands: [:], body: [g.position]) }
+    #expect(g.position == start && g.placed.isEmpty)
+    _ = g.step(1 / 60, hands: ["L": g.position])
+    for _ in 0..<180 where g.placed.isEmpty { _ = g.step(1 / 60, hands: [:], body: [g.position]) }
+    #expect(g.placed.count == 1)
+}
+
+@Test func aNudgedPhoneIsNoticedButATapIsNot() {
+    func watch(_ rate: (Double) -> SIMD3<Double>, down: (Double) -> SIMD3<Double> = { _ in [-1, 0, 0] }) -> PhoneWatch {
+        var w = PhoneWatch()
+        for i in 1...600 { let t = Double(i) / 60; w.add(down: down(t), rate: rate(t), time: t) }
+        return w
+    }
+    #expect(!watch { _ in [0.01, 0.01, 0] }.moved, "sensor drift")
+    #expect(!watch { t in t < 0.5 ? [0.3 * sin(t * 4 * .pi), 0, 0] : .zero }.moved, "a tap that settles back")
+    #expect(watch { t in t < 0.5 ? [0.1, 0, 0] : .zero }.moved, "turned sideways")
+    #expect(watch({ _ in .zero }, down: { t in t < 1 ? [-1, 0, 0] : [-1, 0, 0.04] }).moved, "tilted")
+}
+
+@Test func holdingAPotPicksItsColourAndPassingDoesNot() {
+    var g = DrawGame()
+    for _ in 0..<6 { #expect(g.step(1 / 60, hands: ["L": DrawGame.pots[3]]).isEmpty) }
+    #expect(g.colour == 0)
+    var events: [DrawEvent] = []
+    for _ in 0..<60 { events += g.step(1 / 60, hands: ["L": DrawGame.pots[3]]) }
+    #expect(events == [.picked(3)] && g.strokes.isEmpty)
+    _ = g.step(1 / 60, hands: ["L": [0.9, 0.5]])
+    #expect(g.strokes.map(\.colour) == [3])
+}
+
+@Test func linesSurviveShortGapsAndBreakOnJumps() {
+    var g = DrawGame()
+    for i in 0..<20 { _ = g.step(1 / 60, hands: ["L": [0.6 + Double(i) * 0.01, 0.5]]) }
+    for _ in 0..<20 { _ = g.step(1 / 60, hands: [:]) }
+    _ = g.step(1 / 60, hands: ["R": [0.85, 0.5]])
+    #expect(g.strokes.count == 1, "the same line, though the hand changed name")
+    _ = g.step(1 / 60, hands: ["R": [1.4, 0.5]])
+    #expect(g.strokes.count == 2)
+    g.clear()
+    #expect(g.strokes.isEmpty)
+}
+
+@Test func theRainbowPotPaintsEveryColourWithRedOutside() throws {
+    for direction in [1.0, -1.0] {
+        var g = DrawGame()
+        for _ in 0..<30 { _ = g.step(1 / 60, hands: ["L": DrawGame.pots[DrawGame.Tuning.rainbow]]) }
+        #expect(g.colour == DrawGame.Tuning.rainbow)
+        // An arc over the middle, drawn either way, long enough to be split.
+        for i in 0...400 {
+            let a = Double.pi * Double(i) / 400
+            _ = g.step(1 / 60, hands: ["L": [0.89 - direction * 0.55 * cos(a), 0.85 - 0.6 * sin(a)]])
+        }
+        #expect(g.strokes.count >= 1)
+        for s in g.strokes {
+            #expect(s.bands.count == 6)
+            let middle = s.points.count / 2
+            let far = s.bands.map { simd_distance($0[middle], [0.89, 0.85]) }
+            #expect(far == far.sorted(by: >), "red outside, purple inside")
         }
     }
+}
+
+@Test func anyShadowPicksAColourOncePerTouch() {
+    var g = DrawGame()
+    func blob(_ p: SIMD2<Double>) -> [SIMD2<Double>] { [p, p + [0.02, 0], p + [0, 0.02]] }
+    var events: [DrawEvent] = []
+    for _ in 0..<60 { events += g.step(1 / 60, hands: [:], shadow: blob(DrawGame.pots[4])) }
+    // Covering two pots at once must not flick between them.
+    for _ in 0..<120 { events += g.step(1 / 60, hands: [:], shadow: blob(DrawGame.pots[4]) + blob(DrawGame.pots[5])) }
+    #expect(events == [.picked(4), .picked(5)])
+    // A hand wins even where his body already is.
+    events = []
+    for _ in 0..<30 { events += g.step(1 / 60, hands: ["L": DrawGame.pots[4]], shadow: blob(DrawGame.pots[4])) }
+    #expect(events == [.picked(4)])
+    for _ in 0..<60 { _ = g.step(1 / 60, hands: [:], shadow: blob(DrawGame.pots[6])) }
+    #expect(g.colour == DrawGame.Tuning.rainbow, "the rainbow needs no tracked hand")
+}
+
+@Test func reachingTowardsASideMeansTheNearestPot() {
+    let meant: [(SIMD2<Double>, Int?)] = [([-0.05, 0.93], 6), ([-0.05, 0.80], 2), ([-0.01, 0.60], 1), ([-0.21, 1.09], 6),
+                                          ([0.10, 0.46], 0), ([1.95, 0.5], 3), ([0.9, 0.6], nil), ([0.1, 0.3], nil)]
+    for (p, pot) in meant { #expect(DrawGame.pot(at: p) == pot, "\(p)") }
+}
+
+@Test func holdingTheWipeButtonClearsButBrushingPastDoesNot() {
+    var g = DrawGame()
+    for i in 0..<20 { _ = g.step(1 / 60, hands: ["L": [0.6 + Double(i) * 0.01, 0.5]]) }
+    let w = DrawGame.wipe, shadow = [w, w + [0.02, 0], w + [0, 0.02]]
+    for _ in 0..<30 { #expect(g.step(1 / 60, hands: [:], shadow: shadow).isEmpty) }
+    #expect(g.wiping > 0.2)
+    for _ in 0..<60 { _ = g.step(1 / 60, hands: [:]) }
+    #expect(g.wiping == 0 && !g.strokes.isEmpty)
+    var events: [DrawEvent] = []
+    for _ in 0..<300 { events += g.step(1 / 60, hands: [:], shadow: shadow) }
+    #expect(events == [.wiped] && g.strokes.isEmpty)
+}
+
+@Test func sweepingLowSnowRevealsThePictureThenItSnowsAgain() {
+    var g = SnowGame(seed: 4)
+    #expect(g.step(1 / 60, shadow: []).isEmpty && g.progress == 0)
+    var events: [SnowEvent] = []
+    // He never gets higher than the middle.
+    for i in 0..<20000 where g.celebrating == 0 {
+        let t = Double(i) / 60
+        let before = g.progress
+        events += g.step(1 / 60, shadow: [[0.89 + 0.85 * sin(t * 0.9), 0.75 + 0.23 * sin(t * 7)]])
+        #expect(g.progress >= before)
+    }
+    #expect(events.last == .revealed && g.finished == 1 && g.picture == 0)
+    events = []
+    for _ in 0..<840 { events += g.step(1 / 60, shadow: []) }
+    #expect(events == [.snowed] && g.picture == 1 && g.covered.allSatisfy { $0 } && g.snowOpacity == 1)
+}
+
+@Test func theSnowPictureIsMixedUpEveryRound() {
+    var g = SnowGame(seed: 4), places: Set<Int> = [], ways: Set<Bool> = [], last = -1
+    let everywhere = stride(from: 0.0, through: Wall.aspect, by: 0.03).flatMap { x in stride(from: 0.0, through: 1, by: 0.03).map { SIMD2(x, $0) } }
+    for _ in 0..<12 {
+        let place = g.order.firstIndex(of: .truck)!
+        #expect(place != last)
+        last = place; places.insert(place); ways.insert(g.facesLeft)
+        #expect(g.x(of: g.order[0]) > 0.1 && g.x(of: g.order[2]) < Wall.aspect - 0.1)
+        #expect(g.x(of: g.order[0]) < g.x(of: g.order[1]) && g.x(of: g.order[1]) < g.x(of: g.order[2]))
+        _ = g.step(1 / 60, shadow: everywhere)
+        for _ in 0..<840 { _ = g.step(1 / 60, shadow: []) }
+    }
+    #expect(places.count == 3 && ways.count == 2)
+}
+
+@Test func everyCarolFillsWholeBarsAndPlaysInTurn() {
+    for s in Carols.songs {
+        let bars = (s.beats - s.pickup) / Double(s.beatsInBar)
+        #expect(abs(bars - bars.rounded()) < 0.001, "\(s.name) has \(bars) bars")
+        #expect(s.tune.allSatisfy { (-5...17).contains($0.0) })
+    }
+    var c = Carols(), heard = 0, order = [0]
+    for _ in 0..<(60 * 240) {
+        let notes = c.advance(1 / 60)
+        heard += notes.count { $0.part == .tune }
+        #expect(notes.allSatisfy { $0.delay >= 0 && $0.delay < 1.0 / 60 })
+        if c.current != order.last { order.append(c.current) }
+        if order.count == 5 { break }
+    }
+    #expect(order == [0, 1, 2, 3, 0])
+    #expect(heard == Carols.songs.reduce(0) { $0 + $1.tune.count }, "every note once")
+}
+
+@Test func touchingAnUncoveredGiftLetsACarOut() throws {
+    var g = SnowGame(seed: 4)
+    let spot = g.gifts[0].centre
+    // Under the snow a touch only sweeps; it opens a moment after he can see it.
+    var events = g.step(1 / 60, shadow: [spot])
+    #expect(!events.contains(.opened))
+    let around = [SIMD2(0, 0), SIMD2(0.05, 0), SIMD2(-0.05, 0), SIMD2(0, 0.05), SIMD2(0, -0.05)].map { spot + $0 }
+    for _ in 0..<90 { events += g.step(1 / 60, shadow: around) }
+    #expect(events.count { $0 == .opened } == 1, "once only")
+    for _ in 0..<60 { _ = g.step(1 / 60, shadow: around) }
+    let car = try #require(g.gifts[0].car), before = g.gifts[0].x
+    #expect(abs(car.x - before) > 0.15)
+    for _ in 0..<300 { _ = g.step(1 / 60, shadow: []) }
+    let later = try #require(g.gifts[0].car)
+    #expect(!(0...Wall.aspect).contains(later.x), "it has driven off")
+    #expect(g.gifts[1].opened == nil && g.gifts[0].toy != g.gifts[1].toy)
+}
+
+@Test func trackingRestsOnlyWhenNobodyIsThere() {
+    var p = Presence(), t = 0.0
+    func run(_ seconds: Double, _ shadow: (Double) -> Int, bodies: Int = 0) { for _ in 0..<Int(seconds * 5) { t += 0.2; p.add(shadow: shadow(t), bodies: bodies, time: t) } }
+    run(30, { _ in 20 }, bodies: 1)
+    #expect(!p.resting, "standing still but recognised")
+    run(30) { 20 + Int(12 * sin($0)) }
+    #expect(!p.resting, "moving but not recognised")
+    run(15) { _ in 65 }
+    #expect(p.resting, "a cushion left in view")
+    run(0.2) { _ in 75 }
+    #expect(!p.resting, "wakes at the first look")
+}
+
+@Test func potsDoNotOverlap() {
+    for (i, a) in DrawGame.pots.enumerated() {
+        for b in DrawGame.pots[(i + 1)...] { #expect(simd_distance(a, b) >= 0.139) }
+    }
+}
+
+@Test func paintNeverPilesUpForever() {
+    var g = DrawGame()
+    for i in 0..<20000 { let a = Double(i) * 0.1; _ = g.step(1 / 60, hands: ["L": [0.89 + 0.3 * cos(a), 0.4 + 0.3 * sin(a)]]) }
+    #expect(g.strokes.reduce(0) { $0 + $1.points.count } <= DrawGame.Tuning.maxPoints + DrawGame.Tuning.strokePoints)
+}
+
+@Test func everythingIsWithinReach() {
+    for top in [0.40, 0.58, 0.62] {
+        for pieces in JigsawGame.Tuning.sizes {
+            let b = JigsawGame.board(top: top, pieces: pieces)
+            #expect(b.count == pieces && b.origin.y > 0.3 && b.origin.y + b.size.y <= 0.97)
+            // A hand no higher than his reach gets a top-row piece close enough to snap.
+            #expect(top - b.piece.y * 0.3 - b.home(0).y <= JigsawGame.Tuning.snap + 0.001)
+            // Room for a whole loose piece at the side.
+            #expect(b.origin.x - 0.06 - b.piece.x >= -0.001)
+        }
+    }
+}
+
+@Test func everySizeCanBeFinishedWithoutReachingHigher() {
+    for pieces in JigsawGame.Tuning.sizes {
+        var g = JigsawGame(seed: 5, pieces: pieces)
+        var hand = SIMD2(0.9, 0.9)
+        for _ in 0..<(60 * 120) where g.finished == 0 {
+            var to = g.holder == nil ? g.position : g.board.home(g.loose!) + SIMD2(0, g.board.piece.y * 0.3)
+            to.y = max(to.y, Reach.usual + 0.01)
+            hand += (to - hand) * 0.05
+            _ = g.step(1 / 60, hands: ["L": hand])
+        }
+        #expect(g.finished == 1, "\(pieces) pieces")
+    }
+}
+
+@Test func resizingStartsAFreshPuzzle() {
+    var g = JigsawGame(seed: 5, pieces: 4)
+    for _ in 0..<600 where g.placed.isEmpty { _ = g.step(1 / 60, hands: [:], shadow: [g.position]) }
+    g.resize(to: 9)
+    #expect(g.placed.isEmpty && g.board.count == 9 && g.loose != nil)
 }
 
 @Test func reachIsLearnedFromHisHands() {

@@ -2,7 +2,7 @@
 Usage: python make_assets.py   (needs pillow and numpy)"""
 import json, pathlib
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 here = pathlib.Path(__file__).parent
 art, out = here / "art", here.parent / "ShadowPlayApp/Assets.xcassets"
@@ -59,6 +59,19 @@ for file, names in {"cars_a": ["sportsCar", "formula", "raceCar", "police", "mon
 save(square(trim(biggest(cell(Image.open(art / "toys.png"), 6)), 260)), "Star")
 sheet = Image.open(art / "vehicles.png")
 for i in range(8): save(square(trim(biggest(cell(sheet, i)), 260)), f"Toy{i}")
+
+# The tow truck puzzle: the road vehicle, large, on the game's background.
+bg = Image.open(out / "Background.imageset/Background.jpg")
+w, h = 1296, 864
+x = (bg.width - w) // 2 - 120
+tow = bg.crop((x, bg.height - h, x + w, bg.height)).resize((1080, 720), Image.LANCZOS).convert("RGBA")
+t = Image.open(out / "Vehicle_tow.imageset/Vehicle_tow.png").convert("RGBA")
+t = t.resize((840, 840 * t.height // t.width), Image.LANCZOS)
+shade = Image.new("RGBA", tow.size, (0, 0, 0, 0))
+ImageDraw.Draw(shade).ellipse((160, 665, 920, 705), fill=(40, 30, 20, 110))
+tow = Image.alpha_composite(tow, shade.filter(ImageFilter.GaussianBlur(10)))
+tow.alpha_composite(t, (120, 690 - t.height))
+save(tow, "Puzzle4", "jpg")
 
 # App icon: the fire truck on the game's sky.
 icon = cover(Image.open(art / "background.png"), 1024, 1024).convert("RGBA")

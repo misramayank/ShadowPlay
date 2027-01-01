@@ -14,7 +14,17 @@ A projector throws the game onto a wall. An iPhone watches with its LiDAR camera
 
 **Pop.** Balloons and bubbles float up while fourteen kinds of vehicle drive past. Racing cars take two touches, big trucks four, and they speed up when touched. Toy vehicles tumble out and bounce off the child's shadow. Filling the bar starts a rainbow party and adds a piece to a picture.
 
-**Jigsaw.** One big piece at a time. The shadow of a hand picks it up and carries it, and it snaps in when it is close. The puzzle sits as low as the child needs, using the reach measured while they play. Four pieces at first, then six.
+**Jigsaw.** One big piece at a time. The shadow of a hand picks it up and carries it, and it snaps in when it is close. The puzzle sits as low as the child needs, using the reach measured while they play. Choose 4 or 9 pieces on the phone.
+
+**Draw.** Hold a hand's shadow on a paint pot to pick a colour, then paint on the wall. The rainbow pot paints every colour at once. Hold the round arrow on the wall, or tap the button on the phone, to wipe it clean.
+
+**Snow.** A Christmas picture hides under the snow. Any part of the shadow sweeps it away, and then the truck drives off and it snows again.
+
+**Zoom.** Cars whizz across on three roads. One that meets the shadow leaps, flips and boosts away. They get faster as the child gets better.
+
+**Race.** A racing car on a winding road goes left and right with the shadow. Off the road it tumbles, then hops back on.
+
+**Smash.** A toy hammer grows out of the hand's shadow. Windows, ice and crates crack, then break, and a toy car drives out.
 
 ## What you need
 

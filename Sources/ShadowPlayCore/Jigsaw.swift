@@ -34,10 +34,18 @@ public struct JigsawGame: Codable, Sendable {
         /// Hold on this long when tracking loses the hand.
         public static let patience = 1.0
         public static let nudge = 0.16
+        /// After a hand had the piece, any part of his shadow keeps it gliding home for this long.
+        public static let memory = 4.0
+        public static let glide = 0.25
         public static let celebration = 7.0
-        public static let pictures = 4
-        /// Finished four-piece puzzles before six pieces.
-        public static let easyPuzzles = 4
+        public static let pictures = 5
+        /// The tow truck comes first.
+        public static let firstPicture = 4
+        /// How many pieces a puzzle can have.
+        public static let sizes = [4, 9]
+        public static let usualSize = 9
+        /// A carried piece sits this much of its height above the hand.
+        static let lift = 0.3
     }
 
     public struct Board: Codable, Sendable, Equatable {
@@ -52,7 +60,9 @@ public struct JigsawGame: Codable, Sendable {
     }
 
     public private(set) var board: Board
-    public private(set) var picture = 0
+    /// Pieces in each puzzle.
+    public private(set) var pieces: Int
+    public private(set) var picture = Tuning.firstPicture
     public private(set) var finished = 0
     public private(set) var placed: [Int] = []
     /// The piece waiting or being carried.
@@ -63,20 +73,35 @@ public struct JigsawGame: Codable, Sendable {
     public private(set) var time = 0.0
     var order: [Int] = []
     var lost = 0.0, waiting = 0.0
+    /// Time since a hand last had this piece. Nil if none has.
+    var sinceHeld: Double?
     var onLeft = true
     var rng: SeededRNG
 
-    public init(seed: UInt64, reachTop: Double = Reach.usual) {
+    public init(seed: UInt64, pieces: Int = Tuning.usualSize, reachTop: Double = Reach.usual) {
+        self.pieces = pieces
         rng = SeededRNG(seed: seed)
-        board = Self.board(top: reachTop, columns: 2)
+        board = Self.board(top: reachTop, pieces: pieces)
         deal()
     }
 
-    /// As tall as he can reach, in the middle, leaving room for a loose piece on both sides.
-    static func board(top: Double, columns: Int) -> Board {
-        let height = min(Tuning.bottom - top, 0.46)
+    /// Changes the number of pieces and starts the same picture again.
+    public mutating func resize(to pieces: Int, reachTop: Double = Reach.usual) {
+        self.pieces = pieces
+        celebrating = 0
+        board = Self.board(top: reachTop, pieces: pieces)
+        deal()
+    }
+
+    /// As big as he can manage, in the middle, leaving room for a loose piece on both sides.
+    /// The board goes above his reach, but a hand at `top` still gets a piece close enough to snap into the top row.
+    static func board(top: Double, pieces: Int) -> Board {
+        let columns = pieces == 4 ? 2 : 3, rows = pieces / columns
+        let reachable = (Tuning.bottom + Tuning.snap - top) / (1 - (0.5 + Tuning.lift) / Double(rows))
+        let fits = (Wall.aspect - 0.12) / (1 + 2 / Double(columns)) / 1.5
+        let height = min(reachable, fits, 0.62)
         let size = SIMD2(height * 1.5, height)
-        return Board(origin: [(Wall.aspect - size.x) / 2, Tuning.bottom - height], size: size, columns: columns)
+        return Board(origin: [(Wall.aspect - size.x) / 2, Tuning.bottom - height], size: size, columns: columns, rows: rows)
     }
 
     private mutating func deal() {
@@ -86,14 +111,16 @@ public struct JigsawGame: Codable, Sendable {
     }
 
     private mutating func nextPiece() {
-        holder = nil; lost = 0; waiting = 0.5
+        holder = nil; lost = 0; waiting = 0.5; sinceHeld = nil
         loose = order.popLast()
         let gap = board.piece.x / 2 + 0.06
         position = [onLeft ? board.origin.x - gap : board.origin.x + board.size.x + gap, board.origin.y + board.size.y * 0.5]
         onLeft.toggle()
     }
 
+    /// `shadow` is his arms. `body` is his whole shadow, which only helps a piece a hand has just had.
     public mutating func step(_ dt: Double, hands: [String: SIMD2<Double>], shadow: [SIMD2<Double>] = [],
+                              body: [SIMD2<Double>] = [],
                               reachTop: Double = Reach.usual) -> [JigsawEvent] {
         time += dt
         if celebrating > 0 {
@@ -101,7 +128,7 @@ public struct JigsawGame: Codable, Sendable {
             guard celebrating <= 0 else { return [] }
             celebrating = 0
             picture = (picture + 1) % Tuning.pictures
-            board = Self.board(top: reachTop, columns: finished >= Tuning.easyPuzzles ? 3 : 2)
+            board = Self.board(top: reachTop, pieces: pieces)
             deal()
             return [.started]
         }
@@ -113,11 +140,12 @@ public struct JigsawGame: Codable, Sendable {
         let half = board.piece / 2 + SIMD2(repeating: Tuning.grab)
         func touches(_ p: SIMD2<Double>) -> Bool { abs(p.x - position.x) < half.x && abs(p.y - position.y) < half.y }
 
+        sinceHeld = sinceHeld.map { $0 + dt }
         if let id = holder {
             if let hand = hands[id] {
-                lost = 0
+                lost = 0; sinceHeld = 0
                 // A little above the hand, so its shadow doesn't hide the piece.
-                position += (hand - SIMD2(0, board.piece.y * 0.3) - position) * (1 - exp(-dt * 10))
+                position += (hand - SIMD2(0, board.piece.y * Tuning.lift) - position) * (1 - exp(-dt * 10))
             } else {
                 lost += dt
                 if lost > Tuning.patience { holder = nil }
@@ -127,10 +155,11 @@ public struct JigsawGame: Codable, Sendable {
             if let near = hands.filter({ touches($0.value) })
                 .min(by: { ($0.value - position).lengthSquared < ($1.value - position).lengthSquared }) {
                 if holder == nil { events.append(.grabbed) }
-                holder = near.key; lost = 0
-            } else if shadow.contains(where: touches) {
+                holder = near.key; lost = 0; sinceHeld = 0
+            } else if case let helped = (sinceHeld ?? .infinity) < Tuning.memory,
+                      shadow.contains(where: touches) || (helped && body.contains(where: touches)) {
                 let way = board.home(piece) - position
-                position += way / max(0.001, simd_length(way)) * min(simd_length(way), Tuning.nudge * dt)
+                position += way / max(0.001, simd_length(way)) * min(simd_length(way), (helped ? Tuning.glide : Tuning.nudge) * dt)
             }
         }
         position.x = min(max(position.x, board.piece.x / 2), Wall.aspect - board.piece.x / 2)

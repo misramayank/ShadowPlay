@@ -22,16 +22,25 @@ nonisolated struct TrackResult: Sendable {
     var hasBodies = false
     /// Camera exposure to finished tracking, in seconds.
     var delay = 0.0
+    /// The part of the delay before tracking started, and how many old frames were skipped to get here.
+    var age = 0.0
+    var skipped = 0
+    /// Nobody has been here for a while, so only some frames are looked at.
+    var resting = false
     var hands: [TrackedHand] = []
     /// Only faces turned towards the phone and projector.
     var heads: [TrackedHead] = []
     /// Neck to hip in metres, for each body seen.
     var torsos: [Double] = []
+    /// How many people were recognised.
+    var bodies = 0
     var player: SIMD3<Double>?
     /// Shadow of everything that was not there in the empty room, as wall points.
     var silhouette: [SIMD2<Double>] = []
     /// The part of the silhouette that is the player's hands and arms.
     var arms: [SIMD2<Double>] = []
+    /// The arm shadow furthest from the player's body: most likely a hand.
+    var tip: SIMD2<Double>?
 }
 
 nonisolated struct TrackConfig: Sendable {
@@ -68,6 +77,9 @@ nonisolated final class CameraTracker: NSObject, AVCaptureDataOutputSynchronizer
     private let faceRequest = VNDetectFaceRectanglesRequest()
     private var config = TrackConfig()
     private var frame = 0
+    private var skipped = 0
+    private var presence = Presence()
+    private var arrived = 0
     /// Bodies from the last time they were seen. Bodies are only looked for every other frame.
     private var shapes: [(shape: BodyShape, isPlayer: Bool)] = []
     private var shapesTime = 0.0
@@ -145,6 +157,14 @@ nonisolated final class CameraTracker: NSObject, AVCaptureDataOutputSynchronizer
               let d = data.synchronizedData(for: depth) as? AVCaptureSynchronizedDepthData,
               !v.sampleBufferWasDropped, !d.depthDataWasDropped,
               let picture = CMSampleBufferGetImageBuffer(v.sampleBuffer) else { return }
+        arrived += 1
+        // Five looks a second are enough to notice him coming back.
+        if capture == nil, presence.resting, !arrived.isMultiple(of: 6) { return }
+        // When tracking falls behind, frames queue up and everything lags. Skip old ones to catch up, but never all of them.
+        let age = CMClockGetTime(CMClockGetHostTimeClock()).seconds - v.timestamp.seconds
+        if capture == nil, age > 0.08, skipped < 3 { skipped += 1; return }
+        let late = skipped
+        skipped = 0
         let depthData = d.depthData.converting(toDepthDataType: kCVPixelFormatType_DepthFloat32)
         let map = DepthMap(depthData.depthDataMap)
 
@@ -156,9 +176,14 @@ nonisolated final class CameraTracker: NSObject, AVCaptureDataOutputSynchronizer
         // Body tracking is what heats the phone, and the shadow comes from LiDAR, so do it every other frame.
         var result = frame.isMultiple(of: 2) ? track(picture, map) : TrackResult()
         result.time = v.timestamp.seconds
+        result.age = age
+        result.skipped = late
         if frame.isMultiple(of: 2), !newShapes.isEmpty { shapes = newShapes; shapesTime = result.time }
         if result.time - shapesTime > 0.5 { shapes = [] }
         addSilhouette(to: &result, map)
+        if config.map == nil { presence = Presence() }
+        else { presence.add(shadow: result.silhouette.count, bodies: result.bodies, time: result.time) }
+        result.resting = presence.resting
         result.delay = CMClockGetTime(CMClockGetHostTimeClock()).seconds - result.time
         onResult?(result)
     }
@@ -228,6 +253,7 @@ nonisolated final class CameraTracker: NSObject, AVCaptureDataOutputSynchronizer
             return Body(points: good, depth: z, torso: torso, centre: map.intrinsics.point(at: place(first), depth: z))
         }
         result.torsos = bodies.compactMap(\.torso)
+        result.bodies = bodies.count
 
         // Faces are blacked out, whoever is playing. Backs of heads need no protection.
         for face in faceRequest.results ?? [] where face.confidence > 0.5 {
@@ -289,6 +315,7 @@ nonisolated final class CameraTracker: NSObject, AVCaptureDataOutputSynchronizer
         guard let map = config.map else { return }
         if config.emptyRoom.count == depthMap.values.count {
             let w = depthMap.width
+            var furthest = 0.0
             func isNew(_ i: Int) -> Bool {
                 let z = depthMap.values[i]
                 return z.isFinite && z > 0.1 && config.emptyRoom[i] - z > 0.10
@@ -306,6 +333,8 @@ nonisolated final class CameraTracker: NSObject, AVCaptureDataOutputSynchronizer
                         let q = SIMD2(image.x * 4 / 3, image.y)
                         if let owner = shapes.min(by: { $0.shape.distance(to: q) < $1.shape.distance(to: q) }), owner.isPlayer, owner.shape.isArm(q) {
                             result.arms.append(s)
+                            let away = owner.shape.distance(to: q)
+                            if away > furthest { furthest = away; result.tip = s }
                         }
                     }
                 }

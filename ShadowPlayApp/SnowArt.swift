@@ -65,10 +65,10 @@ extension WallView {
 
         // The gifts. Touched, the lid flies off and a toy car hops out and drives away.
         for (i, gift) in game.gifts.enumerated() {
-            let wrap = Self.colours[i == 0 ? 0 : 3], ribbon = Self.colours[1], size = SnowGame.Gift.size
+            let wrap = Self.colours[[0, 3, 4][min(i, 2)]], ribbon = Self.colours[1], size = SnowGame.Gift.size
             let age = gift.opened, wiggle = age == nil && gift.seen > 0 && !reduceMotion ? 0.05 * sin(model.clock * 5 + Double(i) * 2) : 0
             var box = g
-            let foot = at([gift.x, SnowGame.Gift.ground])
+            let foot = at([gift.x, SnowGame.Gift.ground - gift.height])
             box.translateBy(x: foot.x, y: foot.y)
             box.scaleBy(x: unit, y: unit)
             box.rotate(by: .radians(wiggle))
@@ -119,7 +119,7 @@ extension WallView {
             layer.opacity = game.snowOpacity
             layer.fill(snow, with: .color(Color(red: 0.95, green: 0.975, blue: 1)))
         }
-        santa(&g, at, unit)
+        if let s = game.santa { santa(x: s.x, goesLeft: s.goesLeft, &g, at, unit) }
         if !reduceMotion {
             for i in 0..<26 {
                 let n = Double(i), speed = 0.05 + 0.012 * Double(i % 4)

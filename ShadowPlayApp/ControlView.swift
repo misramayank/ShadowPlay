@@ -125,7 +125,7 @@ struct ControlView: View {
 private struct GamePicker: View {
     let model: PlayModel
     var body: some View {
-        HStack(spacing: 8) {
+        LazyVGrid(columns: Array(repeating: GridItem(spacing: 8), count: 4), spacing: 8) {
             ForEach(PlayModel.Mode.allCases, id: \.self) { mode in
                 let chosen = model.mode == mode
                 Button { model.mode = mode } label: {
@@ -160,6 +160,9 @@ private struct Score: View {
         switch model.mode {
         case .pop: Text("Popped: \(model.game.popped)").font(.headline)
         case .jigsaw: Text("Puzzles finished: \(model.jigsaw.finished)").font(.headline)
+        case .zoom: Text("Cars that leapt: \(model.zoom.leaps)").font(.headline)
+        case .smash: Text("Things smashed: \(model.smash.smashed)").font(.headline)
+        case .race: Text("Gates passed: \(model.race.gates)").font(.headline)
         case .draw: EmptyView()
         case .snow: Text("Pictures uncovered: \(model.snow.finished)").font(.headline)
         }

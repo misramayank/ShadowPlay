@@ -20,6 +20,12 @@ A projector throws the game onto a wall. An iPhone watches with its LiDAR camera
 
 **Snow.** A Christmas picture hides under the snow. Any part of the shadow sweeps it away, and then the truck drives off and it snows again.
 
+**Zoom.** Cars whizz across on three roads. One that meets the shadow leaps, flips and boosts away. They get faster as the child gets better.
+
+**Race.** A racing car on a winding road goes left and right with the shadow. Off the road it tumbles, then hops back on.
+
+**Smash.** A toy hammer grows out of the hand's shadow. Windows, ice and crates crack, then break, and a toy car drives out.
+
 ## What you need
 
 - An iPhone with LiDAR (a Pro model) on **iOS 27 or later**. So far it has only been tried on an iPhone 16 Pro.

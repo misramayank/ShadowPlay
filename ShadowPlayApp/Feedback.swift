@@ -17,6 +17,7 @@ final class Feedback {
     private var step = 0
     private var lastBounce = 0.0
     private var lastSweep = 0.0
+    private var lastWhizz = 0.0
 
     func start() {
         audio.setMusicVolume(0.4)
@@ -131,7 +132,59 @@ final class Feedback {
         case .opened:
             thump(gain: 0.45)
             notes([(0, 1), (2, 1), (4, 1), (0, 2)], .bell, gain: 0.24, length: 0.3, end: 1, gap: 0.07)
+        case .dropped: notes([(4, 2), (2, 2), (0, 2)], .glass, gain: 0.14, length: 0.25, end: 1, gap: 0.15)
         case .snowed: notes([(4, 2), (3, 2), (2, 2), (1, 2), (0, 2)], .glass, gain: 0.12, length: 0.2, end: 1, gap: 0.14)
+        }
+    }
+    func play(_ event: ZoomEvent, at time: Double) {
+        switch event {
+        case .whizzed:
+            // Soft and not for every car, or it would drown the music.
+            guard time - lastWhizz > 1.6 else { return }
+            lastWhizz = time
+            notes([(0, -1)], .hollow, gain: 0.09, length: 0.5, end: 2)
+        case .leapt(let kind):
+            lastWhizz = time
+            thump(gain: 0.3)
+            if kind.hasSiren { siren(short: true) }
+            // Each leap is the next note up, so a run of them makes a tune.
+            notes([(step % 5, 1), (step % 5, 2)], .bell, gain: 0.22, length: 0.25, end: 1.3, gap: 0.08)
+            step += 1
+        case .rush: notes([(0, 1), (2, 1), (3, 1), (0, 2), (3, 1), (0, 2)], .bell, gain: 0.24, length: 0.3, end: 1, gap: 0.12)
+        }
+    }
+    func play(_ event: SmashEvent) {
+        switch event {
+        case .cracked(let kind):
+            thump(gain: 0.5)
+            let glassy = kind == .window || kind == .ice
+            notes([(step % 5, glassy ? 2 : 0), ((step + 2) % 5, glassy ? 2 : 0)], glassy ? .glass : .hollow, gain: 0.18, length: 0.08, end: 1.3, gap: 0.04)
+            step += 1
+        case .broke(let kind):
+            thump(gain: 0.6)
+            let glassy = kind == .window || kind == .ice
+            notes([(4, 2), (2, 2), (3, 2), (1, 2), (0, 2)], glassy ? .glass : .hollow, gain: 0.16, length: 0.10, end: 0.9, gap: 0.05)
+            notes([(0, 1), (2, 1), (4, 1), (0, 2)], .bell, gain: 0.22, length: 0.3, end: 1, gap: 0.09)
+        case .party: notes([(0, 1), (2, 1), (3, 1), (0, 2), (3, 1), (0, 2)], .bell, gain: 0.24, length: 0.3, end: 1, gap: 0.12)
+        }
+    }
+    func play(_ event: RaceEvent) {
+        switch event {
+        case .burst(let kind):
+            thump(gain: 0.3)
+            switch kind {
+            case .hay: notes([(1, 2), (3, 2)], .hollow, gain: 0.13, length: 0.07, end: 1.4, gap: 0.05)
+            case .leaves: notes([(4, 2), (2, 2), (3, 2), (1, 2)], .glass, gain: 0.10, length: 0.09, end: 1.2, gap: 0.05)
+            case .tyres: notes([(0, 0), (2, 0), (0, 0)], .hollow, gain: 0.24, length: 0.09, end: 1.5, gap: 0.09)
+            }
+        case .crashed(.splash):
+            notes([(0, 1), (2, 1), (4, 1), (1, 2), (3, 2)], .glass, gain: 0.18, length: 0.10, end: 1.5, gap: 0.05)
+        case .crashed:
+            // A comic tumble, not a scary bang.
+            thump(gain: 0.5)
+            notes([(4, 1), (3, 1), (2, 1), (1, 1), (0, 1)], .hollow, gain: 0.2, length: 0.14, end: 0.8, gap: 0.1)
+        case .returned: notes([(0, 1), (2, 1), (4, 1)], .bell, gain: 0.22, length: 0.2, end: 1, gap: 0.08)
+        case .gate: notes([(0, 1), (2, 1), (3, 1), (0, 2)], .bell, gain: 0.24, length: 0.3, end: 1, gap: 0.1)
         }
     }
     /// Starts the song again, or just its first line when the music is off.

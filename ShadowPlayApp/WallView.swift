@@ -21,6 +21,9 @@ struct WallView: View {
         case .pop: "Game picture, \(model.game.floaters.count) balloons and bubbles"
         case .jigsaw: "Jigsaw, \(model.jigsaw.placed.count) of \(model.jigsaw.board.count) pieces placed"
         case .snow: "Snow over a Christmas picture, \(Int(model.snow.progress * 100)) percent swept"
+        case .smash: "A toy hammer and three things to break, \(model.smash.smashed) broken"
+        case .race: "A racing car on a winding road"
+        case .zoom: "Cars racing past, \(model.zoom.leaps) leaps"
         case .draw: "Drawing with six paint pots and a rainbow pot"
         }
     }
@@ -52,12 +55,18 @@ struct WallView: View {
                 g.stroke(arc, with: .color(.white), style: StrokeStyle(lineWidth: 0.03 * unit, lineCap: .round))
                 blackout(&g, at, unit)
             case .game:
-                if model.mode != .snow { scenery(&g, size, at, unit) }
+                if model.mode != .snow, model.mode != .race { scenery(&g, size, at, unit) }
                 switch model.mode {
                 case .jigsaw:
                     jigsawGame(&g, at, unit)
                 case .snow:
                     snowGame(&g, size, circle, at, unit)
+                case .smash:
+                    smashGame(&g, at, unit)
+                case .race:
+                    raceGame(&g, size, at, unit)
+                case .zoom:
+                    zoomGame(&g, size, circle, at, unit)
                 case .draw:
                     g.fill(all, with: .color(.white.opacity(0.35 * model.brightness)))
                     painting(&g, circle, at, unit)

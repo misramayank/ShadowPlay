@@ -2,7 +2,7 @@ import Foundation
 import GameCore
 import simd
 
-public enum SnowEvent: Sendable, Equatable { case swept, opened, revealed, snowed }
+public enum SnowEvent: Sendable, Equatable { case swept, opened, revealed, snowed, dropped }
 
 /// Snow covers a picture, and any part of his shadow sweeps it away. Swept snow never comes back until the picture is done.
 public struct SnowGame: Sendable {
@@ -20,6 +20,9 @@ public struct SnowGame: Sendable {
         static let giftWait = 0.8
         public static let toys = 8
         public static let melt = 0.8, snowfall = 1.2
+        /// Santa crosses once the snow has melted, and only sometimes drops a gift.
+        public static let crossing = 9.0, santaHeight = 0.13
+        static let dropChance = 1.0 / 3, fall = 0.55
         public static let pictures = 7
     }
 
@@ -44,6 +47,8 @@ public struct SnowGame: Sendable {
         /// Seconds since it was uncovered and since it was opened.
         public internal(set) var seen = 0.0
         public internal(set) var opened: Double?
+        /// How far above the ground it still is, when Santa dropped it.
+        public internal(set) var height = 0.0
         public static let size = SIMD2(0.17, 0.15), ground = 0.94
         public var centre: SIMD2<Double> { [x, Self.ground - Self.size.y / 2] }
         /// The car leaves across the wider side.
@@ -57,6 +62,7 @@ public struct SnowGame: Sendable {
         }
     }
     public private(set) var gifts: [Gift] = []
+    private var willDrop = false
     private var rng: SeededRNG
 
     public init(seed: UInt64) {
@@ -78,6 +84,28 @@ public struct SnowGame: Sendable {
         facesLeft = Bool.random(using: &rng)
         let toys = Array(0..<Tuning.toys).shuffled(using: &rng), tree = x(of: .tree)
         gifts = [Gift(x: tree - 0.19, toy: toys[0]), Gift(x: tree + 0.19, toy: toys[1])]
+        willDrop = Double.random(in: 0..<1, using: &rng) < Tuning.dropChance
+    }
+
+    /// Santa's sleigh, only while the finished picture is showing. He starts from the truck's side,
+    /// so a gift dropped there leaves time to open it.
+    public var santa: (x: Double, goesLeft: Bool)? {
+        let t = (Tuning.celebration - celebrating - Tuning.melt) / Tuning.crossing
+        guard celebrating > 0, (0..<1).contains(t) else { return nil }
+        let along = -0.35 + t * (Wall.aspect + 0.7)
+        let left = order[1] == .truck ? facesLeft : order[2] == .truck
+        return (left ? Wall.aspect - along : along, left)
+    }
+
+    /// The gift falls in front of the truck, the only place with room for it.
+    private mutating func dropGift() -> [SnowEvent] {
+        guard willDrop, let santa else { return [] }
+        let spot = x(of: .truck), sack = santa.x + (santa.goesLeft ? 0.135 : -0.135)
+        guard santa.goesLeft ? sack <= spot : sack >= spot else { return [] }
+        willDrop = false
+        let toy = (0..<Tuning.toys).first { t in !gifts.contains { $0.toy == t } } ?? 0
+        gifts.append(Gift(x: spot, toy: toy, height: Gift.ground - Gift.size.y - Tuning.santaHeight))
+        return [.dropped]
     }
 
     private func uncovered(_ p: SIMD2<Double>) -> Bool {
@@ -91,6 +119,7 @@ public struct SnowGame: Sendable {
         var events: [SnowEvent] = []
         for i in gifts.indices {
             if let t = gifts[i].opened { gifts[i].opened = t + dt; continue }
+            if gifts[i].height > 0 { gifts[i].height = max(0, gifts[i].height - Tuning.fall * dt); continue }
             guard uncovered(gifts[i].centre) else { continue }
             gifts[i].seen += dt
             if gifts[i].seen > Tuning.giftWait, shadow.contains(where: { simd_distance($0, gifts[i].centre) < Tuning.giftTouch }) {
@@ -124,12 +153,13 @@ public struct SnowGame: Sendable {
         if celebrating > 0 {
             let before = celebrating
             celebrating = max(0, celebrating - dt)
+            let dropped = dropGift()
             if before >= Tuning.snowfall, celebrating < Tuning.snowfall {
                 covered = covered.map { _ in true }
                 return gifts + [.snowed]
             }
             if celebrating == 0 { picture = (picture + 1) % Tuning.pictures; mix() }
-            return gifts
+            return gifts + dropped
         }
         let cell = SIMD2(Wall.aspect / Double(Tuning.columns), 1 / Double(Tuning.rows))
         var swept = 0

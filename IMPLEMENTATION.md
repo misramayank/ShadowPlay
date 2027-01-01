@@ -45,5 +45,17 @@
 ## 0.12 Power
 - `Presence` slows tracking and drawing when nobody is there. `battery=` in the log shows the level, with a `+` when plugged in. Not measured yet.
 
+## 0.13 Scans that fail, and Zoom
+- Scans failed when the bottom row of dots fell on furniture, or when something near the wall got brighter after the scan began. `DotFinder` and `fitIgnoringStrays` handle both, and the log now has a line for each dot.
+- Santa only flies over a finished snow picture, and sometimes drops a gift.
+- `ZoomGame`: a fast game.
+
+## 0.14 Race
+- `RaceGame` and `RaceArt`, after the old console racers. The road itself moves sideways, so he walks along with it. The car sits high in the picture, above his shadow.
+- Crashing is part of the fun, so there are five ways to do it and things to crash into.
+
+## 0.15 Smash
+- `SmashGame` and `SmashArt`. The hammer head is drawn well past the hand, so it lands on the wall.
+
 ## Notes
 - Pictures were generated with OpenAI's image tool through Codex. Sources are in `design/art`; `design/make_assets.py` makes the app's versions.

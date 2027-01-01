@@ -95,6 +95,37 @@ public struct Homography: Sendable, Equatable {
     public func worstError(from: [SIMD2<Double>], to: [SIMD2<Double>]) -> Double {
         zip(from, to).map { simd_distance(apply($0), $1) }.max() ?? .infinity
     }
+
+    /// Fits the largest group of pairs that agree, so a reflection mistaken for a dot is ignored.
+    /// Leaving any out takes seven that agree: when a projector lags, each dot is seen where the one
+    /// before it was, and six of a 3 × 3 grid then agree on a wrong answer.
+    public static func fitIgnoringStrays(from: [SIMD2<Double>], to: [SIMD2<Double>],
+                                         within limit: Double) -> (fit: Homography, used: [Int])? {
+        guard from.count == to.count, from.count >= 6 else { return nil }
+        func fit(_ used: [Int]) -> Homography? {
+            guard let f = Homography.fit(from: used.map { from[$0] }, to: used.map { to[$0] }),
+                  f.worstError(from: used.map { from[$0] }, to: used.map { to[$0] }) < limit else { return nil }
+            return f
+        }
+        let all = Array(from.indices)
+        if let f = fit(all) { return (f, all) }
+        // At most nine dots, so trying every choice is quick.
+        var best: (fit: Homography, used: [Int], error: Double)?
+        for size in stride(from: all.count - 1, through: 7, by: -1) {
+            for mask in 0..<(1 << all.count) where mask.nonzeroBitCount == size {
+                let used = all.filter { mask & (1 << $0) != 0 }
+                guard let f = fit(used) else { continue }
+                let error = f.worstError(from: used.map { from[$0] }, to: used.map { to[$0] })
+                if error < best?.error ?? .infinity { best = (f, used, error) }
+            }
+            if let best { return (best.fit, best.used) }
+        }
+        // The whole bottom row can land on furniture or the floor. The two rows above it are enough.
+        // A lagging projector can't pass this: its first dot in each row is always wrong.
+        let upper = all.filter { to[$0].y < 0.7 }
+        if upper.count == 6, let f = fit(upper) { return (f, upper) }
+        return nil
+    }
 }
 
 /// Gaussian elimination on an n × (n+1) augmented matrix.

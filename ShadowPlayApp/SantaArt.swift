@@ -3,15 +3,11 @@ import SwiftUI
 import simd
 
 extension WallView {
-    /// A tiny sleigh crosses the top now and then, left to right and then back.
-    func santa(_ g: inout GraphicsContext, _ at: (SIMD2<Double>) -> CGPoint, _ unit: Double) {
-        let every = 20.0, crossing = 13.0
-        let trip = Int(model.clock / every), t = model.clock.truncatingRemainder(dividingBy: every) / crossing
-        guard t < 1 else { return }
-        let way = trip.isMultiple(of: 2) ? 1.0 : -1.0
-        let along = -0.35 + t * (Wall.aspect + 0.7)
+    /// A tiny sleigh crosses the top of the finished snow picture.
+    func santa(x: Double, goesLeft: Bool, _ g: inout GraphicsContext, _ at: (SIMD2<Double>) -> CGPoint, _ unit: Double) {
+        let way = goesLeft ? -1.0 : 1.0
         let wave = reduceMotion ? 0 : 0.018 * sin(model.clock * 1.6)
-        let middle = at([way > 0 ? along : Wall.aspect - along, 0.13 + wave])
+        let middle = at([x, SnowGame.Tuning.santaHeight + wave])
         let brown = Color(red: 0.48, green: 0.31, blue: 0.20), red = Color(red: 0.84, green: 0.16, blue: 0.16)
         let gold = Color(red: 0.95, green: 0.72, blue: 0.20), skin = Color(red: 0.98, green: 0.82, blue: 0.70)
 

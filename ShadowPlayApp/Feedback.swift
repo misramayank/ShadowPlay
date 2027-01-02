@@ -174,9 +174,19 @@ final class Feedback {
             thump(gain: 0.3)
             switch kind {
             case .hay: notes([(1, 2), (3, 2)], .hollow, gain: 0.13, length: 0.07, end: 1.4, gap: 0.05)
-            case .leaves: notes([(4, 2), (2, 2), (3, 2), (1, 2)], .glass, gain: 0.10, length: 0.09, end: 1.2, gap: 0.05)
+            case .leaves, .castle, .bucket: notes([(4, 2), (2, 2), (3, 2), (1, 2)], .glass, gain: 0.10, length: 0.09, end: 1.2, gap: 0.05)
+            case .bin: notes([(3, 1), (1, 1), (4, 1), (2, 1)], .metallic, gain: 0.13, length: 0.10, end: 0.9, gap: 0.07)
+            case .hydrant: notes([(0, 2), (2, 2), (4, 2), (1, 2), (3, 2), (4, 2)], .glass, gain: 0.14, length: 0.12, end: 1.5, gap: 0.06)
+            case .cones: notes([(3, 1), (1, 1), (2, 1)], .hollow, gain: 0.18, length: 0.08, end: 1.3, gap: 0.08)
             case .tyres: notes([(0, 0), (2, 0), (0, 0)], .hollow, gain: 0.24, length: 0.09, end: 1.5, gap: 0.09)
             }
+        case .jumped:
+            // Whee!
+            notes([(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (0, 2)], .warm, gain: 0.2, length: 0.16, end: 1.4, gap: 0.07)
+        case .landed:
+            // Bigger than sliding off the road.
+            thump(gain: 0.65)
+            notes([(0, 0), (4, 1), (3, 1), (2, 1), (1, 1), (0, 1), (0, 0)], .hollow, gain: 0.22, length: 0.14, end: 0.8, gap: 0.09)
         case .crashed(.splash):
             notes([(0, 1), (2, 1), (4, 1), (1, 2), (3, 2)], .glass, gain: 0.18, length: 0.10, end: 1.5, gap: 0.05)
         case .crashed:

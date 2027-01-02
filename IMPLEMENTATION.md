@@ -57,5 +57,9 @@
 ## 0.15 Smash
 - `SmashGame` and `SmashArt`. The hammer head is drawn well past the hand, so it lands on the wall.
 
+## 0.16 Ramps and places
+- Crashing is half the fun, but only bad driving led to it. Ramps make staying on the road lead to the biggest crash.
+- The race goes through five places, one per gate. Big things beside the road are pictures (`design/art/race_*.png`), except on the beach and in the countryside; the things to crash into are drawn in code, so their pieces can fly.
+
 ## Notes
 - Pictures were generated with OpenAI's image tool through Codex. Sources are in `design/art`; `design/make_assets.py` makes the app's versions.

@@ -36,6 +36,7 @@ final class PlayModel {
     var mode = Mode.pop {
         didSet {
             truck = nil
+            if mode == .race, oldValue != .race { newRace() }
             feedback.setSnow(mode == .snow)
             log.write("game: \(mode.rawValue)")
         }
@@ -499,6 +500,13 @@ final class PlayModel {
         }
     }
 
+    /// Every race begins somewhere else.
+    private func newRace() {
+        let last = race.place(at: 0)
+        repeat { race = RaceGame(seed: UInt64.random(in: 1...UInt64.max)) } while race.place(at: 0) == last
+        race.calm = calm
+    }
+
     private func playRace(_ dt: Double) {
         // The middle of his whole shadow steers, so stepping sideways or reaching out both work.
         let shadow = clock - latest.time < 0.5 ? latest.silhouette : []
@@ -516,7 +524,7 @@ final class PlayModel {
         }
         for event in race.step(dt, target: target) {
             feedback.play(event)
-            log.write(String(format: "race %@ distance=%.0f crashes=%d gates=%d", "\(event)", race.distance, race.crashes, race.gates))
+            log.write(String(format: "race %@ distance=%.0f crashes=%d jumps=%d gates=%d", "\(event)", race.distance, race.crashes, race.jumps, race.gates))
         }
     }
 

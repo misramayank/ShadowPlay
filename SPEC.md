@@ -57,11 +57,14 @@ Rescan whenever the phone or projector moves, or the app restarts. The phone's m
 ## Race
 1. A racing car seen from behind drives along a winding road. It goes to where the middle of his shadow is, left or right.
 2. Off the road it crashes one of five ways (a flip, head over heels, a spin, a bouncy roll or a splash in a pond), then hops back to the middle. It turns the other way each time. It keeps to the road for 0.8 s, then can crash again.
-3. It starts at 1.5 car distances a second and reaches 2.2 after a minute without a crash.
+3. It starts at 1.5 car distances a second and reaches 2.2 after a minute without leaving the road.
 4. Every 45 car distances it drives under a striped gate with a chime.
 5. When his shadow leaves, the car rolls to a stop. It drives off again when he is back. If he leaves past the side of the picture, the car goes that way and crashes.
 6. Hay bales, painted tyres and piles of leaves stand beside the road. They burst when the car clips them or crashes into them.
-7. Calm mode: slower, with a wider road.
+7. Every 17 to 24 car distances a ramp stands on the middle of the road. Driving over it, the car flies for 1.1 s, always comes down on the road, and tumbles one of four ways (no pond). Keeping to the edge misses the ramp. This crash doesn't undo the speed built up in 3.
+8. Each gate leads to a new place: countryside, city, farm, construction site, beach, and round again. Picking Race starts a new race in a random place, never the same as last time. The ground, the horizon and what stands beside the road change.
+9. In the city he crashes into bins, which throw their rubbish about, and fire hydrants, which spray water. On the construction site there are cones and tyres, on the farm hay and leaves, and on the beach sandcastles and buckets.
+10. Calm mode: slower, with a wider road.
 
 ## Smash
 1. Three things stand on the wall: of a window, an ice block, a crate, a brick wall and a flower pot.

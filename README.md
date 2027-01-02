@@ -22,7 +22,7 @@ A projector throws the game onto a wall. An iPhone watches with its LiDAR camera
 
 **Zoom.** Cars whizz across on three roads. One that meets the shadow leaps, flips and boosts away. They get faster as the child gets better.
 
-**Race.** A racing car on a winding road goes left and right with the shadow. Off the road it tumbles, then hops back on.
+**Race.** A racing car on a winding road goes left and right with the shadow. Ramps send it flying, and it crashes back down on the road. Off the road it tumbles into hay bales, bins and fire hydrants, then hops back on. The road goes through countryside, a city, a farm, a construction site and a beach.
 
 **Smash.** A toy hammer grows out of the hand's shadow. Windows, ice and crates crack, then break, and a toy car drives out.
 

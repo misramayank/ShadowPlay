@@ -59,6 +59,12 @@ for file, names in {"cars_a": ["sportsCar", "formula", "raceCar", "police", "mon
 save(square(trim(biggest(cell(Image.open(art / "toys.png"), 6)), 260)), "Star")
 sheet = Image.open(art / "vehicles.png")
 for i in range(8): save(square(trim(biggest(cell(sheet, i)), 260)), f"Toy{i}")
+# What stands beside the road in the race. Left to right, top row first.
+for place in ["City", "Farm", "Site"]:
+    sheet = Image.open(art / f"race_{place.lower()}.png")
+    # Faint haze around the pictures would show on the wall.
+    sheet.putalpha(sheet.getchannel("A").point(lambda a: 0 if a < 60 else a))
+    for i in range(6): save(trim(biggest(cell(sheet, i, 3, 2)), 560), f"Race{place}{i}")
 
 # The tow truck puzzle: the road vehicle, large, on the game's background.
 bg = Image.open(out / "Background.imageset/Background.jpg")

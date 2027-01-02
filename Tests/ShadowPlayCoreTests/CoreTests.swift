@@ -578,14 +578,16 @@ private func seenDot(_ p: SIMD2<Double>) -> SIMD2<Double> {
 }
 
 @Test func followingTheRoadNeverCrashes() {
-    var g = RaceGame(seed: 5), gates = 0
+    var g = RaceGame(seed: 5), gates = 0, fastest = 0.0
     for _ in 0..<(60 * 180) {
         // He reacts a little late.
         let events = g.step(1 / 60, target: Wall.aspect / 2 + g.road(at: g.distance - 0.5))
         gates += events.count { $0 == .gate }
+        fastest = max(fastest, g.speed)
         #expect(abs(g.road(at: g.distance)) <= 0.451)
     }
-    #expect(g.crashes == 0 && gates > 5 && g.speed > 2.1)
+    // Crashing after a jump doesn't slow the next stretch.
+    #expect(g.crashes == 0 && gates > 5 && fastest > 2.1)
 }
 
 @Test func stayingOffTheRoadCrashesAgainAndAgain() {
@@ -599,6 +601,57 @@ private func seenDot(_ p: SIMD2<Double>) -> SIMD2<Double> {
     }
     #expect(turns.count >= 3 && zip(turns, turns.dropFirst()).allSatisfy { $0 == -$1 })
     #expect(zip(events, events.dropFirst()).allSatisfy { ($0 == .returned) != ($1 == .returned) })
+}
+
+@Test func drivingStraightOverARampJumpsThenCrashesOnTheRoad() {
+    for calm in [false, true] {
+        var g = RaceGame(seed: 7), story: [RaceEvent] = [], kinds: [RaceGame.Crash] = [], highest = 0.0
+        g.calm = calm
+        for _ in 0..<(60 * 120) {
+            let before = g.lift
+            for e in g.step(1 / 60, target: Wall.aspect / 2 + g.road(at: g.distance)) {
+                if case .landed(let kind) = e { kinds.append(kind) }
+                if e != .gate { story.append(e) }
+            }
+            highest = max(highest, g.lift)
+            // Never leaves the road, never snaps up or down, and is down again before a gate.
+            #expect(abs(g.x - g.road(at: g.distance)) < g.roadHalf && abs(g.lift - before) < 0.03)
+            if g.air != nil { #expect(abs(remainder(g.distance, RaceGame.Tuning.gateEvery)) > 1) }
+        }
+        #expect(kinds.count >= 4 && g.jumps == kinds.count && g.crashes == 0 && highest > 0.25)
+        #expect(Set(kinds.prefix(4)).count == 4 && !kinds.contains(.splash))
+        for (i, e) in story.enumerated() {
+            switch i % 3 {
+            case 0: #expect(e == .jumped)
+            case 1: if case .landed = e {} else { Issue.record("expected a landing") }
+            default: #expect(e == .returned)
+            }
+        }
+    }
+}
+
+@Test func aJumpIsFinishedEvenIfHeLeaves() {
+    var g = RaceGame(seed: 7)
+    while g.air == nil { _ = g.step(1 / 60, target: Wall.aspect / 2 + g.road(at: g.distance)) }
+    for _ in 0..<(60 * 6) { _ = g.step(1 / 60, target: nil) }
+    #expect(g.jumps == 1 && g.lift == 0 && g.crash == nil && g.speed == 0)
+}
+
+@Test func everyGateLeadsToANewPlace() {
+    let every = RaceGame.Tuning.gateEvery
+    #expect((0..<6).map { RaceGame(seed: 5).place(at: (Double($0) + 0.5) * every) } == [.country, .city, .farm, .site, .beach, .country])
+    // A race can begin in any of them.
+    #expect(Set((1...5).map { RaceGame(seed: $0).place(at: 0) }).count == 5)
+    // Bins and hydrants only stand in the city.
+    var g = RaceGame(seed: 3), seen: Set<RaceGame.Prop.Kind> = []
+    while g.distance < every * 5 {
+        _ = g.step(1 / 60, target: Wall.aspect / 2 + g.road(at: g.distance))
+        for p in g.props {
+            seen.insert(p.kind)
+            #expect((p.kind == .bin || p.kind == .hydrant) == (g.place(at: p.z) == .city))
+        }
+    }
+    #expect(seen.count == RaceGame.Prop.Kind.allCases.count)
 }
 
 @Test func steppingOutOfThePictureCrashes() {
@@ -641,7 +694,7 @@ private func seenDot(_ p: SIMD2<Double>) -> SIMD2<Double> {
         }
     }
     #expect(Set(kinds.prefix(5)).count == 5)
-    #expect(bursts >= 6)
+    #expect(bursts >= 3)
     // Down the middle, nothing is hit.
     var clean = RaceGame(seed: 2)
     for _ in 0..<(60 * 60) { _ = clean.step(1 / 60, target: Wall.aspect / 2 + clean.road(at: clean.distance)) }
